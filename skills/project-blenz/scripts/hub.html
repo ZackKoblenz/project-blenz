@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Project Blenz</title>
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#171b26">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,500..800&display=swap" rel="stylesheet">
 <style>
@@ -37,6 +38,7 @@ body.waiting .lamp { background:var(--marigold); box-shadow:0 0 0 3px rgba(255,2
 .aboutlink { display:block; margin:26px 10px 0; padding-top:14px; border-top:1px solid var(--rule); color:var(--mist); font-size:13px; text-decoration:underline; text-underline-offset:3px; }
 .aboutlink:hover { color:var(--marigold); }
 .aboutlink.signout { margin-top:10px; padding-top:0; border-top:0; }
+.aboutlink[hidden] { display:none; }
 .navhead { color:var(--mist); font-size:13px; margin:22px 10px 8px; }
 
 /* ---- project header */
@@ -166,17 +168,124 @@ textarea { width:100%; min-height:76px; background:var(--ink); border:1px solid 
 .viewer iframe { flex:1; border:0; width:100%; background:#fbfaf6; }
 .viewer .blank { margin:auto; color:var(--mist); }
 
+/* ---- phone and narrow tablet: top bar, projects in a drawer, one column, thumb-sized targets */
+.appbar, .scrim, .vback { display:none; }
 @media (max-width: 900px) {
-  body { grid-template-columns:1fr; overflow:auto; }
-  nav { border-right:0; border-bottom:1px solid var(--rule); max-height:40vh; }
-  #app { height:auto; }
-  .body { flex-direction:column; }
-  .docs-list { width:auto; max-height:60vh; border:0; border-top:1px solid var(--rule); }
-  .viewer iframe { min-height:70vh; }
+  :root { --barh:calc(54px + env(safe-area-inset-top)); --tabh:47px; }
+  html, body { height:auto; }
+  body { display:block; overflow:visible; -webkit-tap-highlight-color:transparent; }
+  body.drawer { overflow:hidden; }
+  input, select, textarea { font-size:16px; } /* smaller text makes iOS zoom in on focus */
+
+  .appbar { display:flex; align-items:center; gap:12px; position:sticky; top:0; z-index:20; height:var(--barh);
+    padding:env(safe-area-inset-top) max(12px, env(safe-area-inset-right)) 0 max(8px, env(safe-area-inset-left));
+    background:rgba(23,27,38,.94); -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); border-bottom:1px solid var(--rule); }
+  .appbar .brand { padding:0; font-size:18px; gap:9px; margin-right:auto; }
+  .menu { width:44px; height:44px; border:0; background:transparent; border-radius:10px; display:grid; place-items:center; cursor:pointer; }
+  .menu span, .menu span::before, .menu span::after { display:block; width:20px; height:2px; border-radius:2px; background:var(--paper); position:relative; content:""; }
+  .menu span::before { position:absolute; top:-6px; } .menu span::after { position:absolute; top:6px; }
+  .inbox-btn { display:flex; align-items:center; gap:8px; min-height:40px; padding:0 12px; border-radius:20px; border:1px solid var(--rule); font-weight:700; font-size:14px; }
+  .inbox-btn.on { background:var(--tile-hi); border-color:var(--tile-hi); }
+
+  nav { position:fixed; z-index:30; inset:0 auto 0 0; width:min(84vw, 320px); border-right:1px solid var(--rule);
+    padding:calc(20px + env(safe-area-inset-top)) 12px calc(24px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    transform:translateX(-102%); transition:transform .22s ease-out; overscroll-behavior:contain; }
+  body.drawer nav { transform:none; box-shadow:0 0 48px rgba(0,0,0,.55); }
+  .scrim { display:block; position:fixed; inset:0; z-index:25; background:rgba(5,7,12,.62); }
+  .scrim[hidden] { display:none; }
+  .navitem { padding:12px 10px; }
+  .aboutlink { padding-top:16px; padding-bottom:6px; font-size:14px; }
+
+  #app { height:auto; min-height:calc(100dvh - var(--barh)); padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+  .top { display:contents; }
+  .top > * { padding-left:16px; padding-right:16px; }
+  .top > :first-child { padding-top:18px; }
+  .top > .path { padding-bottom:4px; }
+  .top > div > .path { display:none; }
+  .top h1 { font-size:27px; }
+  .wt-row { margin-top:12px; gap:6px 12px; font-size:13px; }
+  .wt-row select { width:100%; max-width:none; padding:10px 12px; }
+  .wt-info { gap:4px 12px; }
+  .tabs { position:sticky; top:var(--barh); z-index:10; gap:0; margin-top:12px; padding:0; height:var(--tabh);
+    background:var(--ink); border-bottom:1px solid var(--rule); }
+  .tabs a { flex:1; display:flex; align-items:center; justify-content:center; padding:0; }
+
+  .body { display:block; }
+  .scroll { overflow:visible; } /* the page scrolls, so sticky bars stick to the screen */
+  .board { padding:16px 16px calc(48px + env(safe-area-inset-bottom)); overflow:visible; }
+  .chips { flex-wrap:nowrap; overflow-x:auto; margin:0 -16px; padding:2px 16px 4px; scrollbar-width:none; }
+  .chips::-webkit-scrollbar { display:none; }
+  .chip { flex:none; padding:7px 14px; font-size:15px; }
+  h2, .section-head { margin-top:26px; }
+  .section-head { flex-wrap:wrap; gap:8px 12px; }
+  .section-head select { font-size:16px; padding:7px 10px; }
+
+  .pitch { padding-left:14px; margin-bottom:30px; }
+  .pitch h3 { font-size:21px; }
+  .ptag { display:block; margin:2px 0 0; }
+  .opts, .done .opts { grid-template-columns:1fr; gap:10px; }
+  .opt { padding:14px 14px 16px; }
+  .tick { width:28px; height:28px; top:12px; right:12px; }
+  .label { padding-right:40px; min-height:28px; }
+  .media audio { height:44px; }
+  .media model-viewer { height:290px; }
+  .media img { max-height:60vh; }
+  /* Once an option is picked, the feedback box and Send stay pinned under your thumb. */
+  .ask.show { position:sticky; bottom:0; z-index:5; max-width:none; margin:14px -16px 0 -14px;
+    padding:12px 16px calc(12px + env(safe-area-inset-bottom)); background:var(--deck);
+    border-top:1px solid var(--rule); box-shadow:0 -14px 30px rgba(5,7,12,.45); }
+  .ask p { font-size:15px; }
+  .ask textarea { min-height:52px; }
+  .send { width:100%; min-height:48px; font-size:16px; }
+  /* Decided rows: title on top, the pick under it, so neither gets cut to a few letters. */
+  .mini { display:grid; grid-template-columns:auto minmax(0,1fr) auto auto; grid-template-areas:"thumb title date chev" "thumb pick pick chev";
+    column-gap:10px; row-gap:5px; padding:10px 12px 10px 10px; }
+  .mini-thumb { grid-area:thumb; width:44px; height:44px; align-self:center; }
+  .mini-title { grid-area:title; }
+  .mini-pick { grid-area:pick; max-width:100%; justify-self:start; }
+  .mini-date { grid-area:date; }
+  .mini .chev { grid-area:chev; align-self:center; }
+  .mini .ptag { display:none; }
+
+  .docs-list { width:auto; border:0; background:transparent; }
+  .panel-head { padding:16px; }
+  .panel-head .chip { font-size:15px; padding:7px 14px; }
+  .flist { overflow:visible; padding:6px 8px calc(40px + env(safe-area-inset-bottom)); }
+  .fitem { padding:11px 12px; }
+  .fitem .fd .fn { font-size:15px; }
+  .folder summary { padding:12px 10px; }
+  .only { min-height:40px; }
+  .only input { width:20px; height:20px; }
+  /* Assets and Docs: the list, then the file on its own screen with a back button. */
+  .viewer { display:none; }
+  .body.viewing .docs-list { display:none; }
+  .body.viewing .viewer { display:flex; }
+  /* Reading a file: the project header steps aside so the file gets the screen. */
+  #app:has(.body.viewing) .top > div:first-child, #app:has(.body.viewing) .wt-row { display:none; }
+  #app:has(.body.viewing) .tabs { margin-top:0; }
+  .vbar { position:sticky; top:calc(var(--barh) + var(--tabh)); z-index:9; background:var(--ink); gap:12px; padding:8px 16px; min-height:58px; }
+  .vbar > span:not(.vpath), .vpath .dir { display:none; }
+  .vbar .vpath { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; word-break:normal; font-size:14px; }
+  .vback { display:inline-flex; align-items:center; gap:6px; flex:none; min-height:40px; padding:0 14px 0 10px; margin-left:-6px;
+    border:1px solid var(--rule); border-radius:20px; background:transparent; color:var(--paper); font-weight:700; font-size:14px; cursor:pointer; }
+  .vback::before { content:""; width:7px; height:7px; border-left:2px solid currentColor; border-bottom:2px solid currentColor; transform:rotate(45deg); }
+  .viewer iframe { flex:none; height:calc(100dvh - var(--barh) - var(--tabh) - 59px); min-height:320px; }
+  .asset-viewer .stage { padding:16px 16px calc(32px + env(safe-area-inset-bottom)); }
+  .asset-viewer .media model-viewer { height:62dvh; }
+  .asset-viewer .media img { max-height:none; }
+}
+@media (max-width: 420px) {
+  .tabs a { font-size:15px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation:none !important; transition:none !important; } }
 </style></head><body>
-<nav>
+<header class="appbar">
+  <button class="menu" id="menu" type="button" aria-label="Projects" aria-controls="nav" aria-expanded="false"><span></span></button>
+  <a class="brand" href="#/inbox"><span class="lamp" aria-hidden="true"></span>Project Blenz</a>
+  <a class="inbox-btn" id="inbox-btn" href="#/inbox">Inbox <span class="count" id="inbox-count-m"></span></a>
+</header>
+<div class="scrim" id="scrim" hidden></div>
+<nav id="nav">
   <div class="brand"><span class="lamp" aria-hidden="true"></span>Project Blenz</div>
   <a class="navitem" id="nav-inbox" href="#/inbox"><span class="nm">Inbox</span><span class="count" id="inbox-count"></span></a>
   <div class="navhead">Projects</div>
@@ -224,6 +333,13 @@ function loadScript(src, module) {
     s.src = src; s.onload = ok; s.onerror = fail; document.head.append(s);
   });
 }
+// A path label whose folder part can be hidden on a narrow screen, so the file name stays visible.
+function pathLabel(path) {
+  const span = el("span", "vpath"), cut = path.lastIndexOf("/") + 1;
+  if (cut) span.append(el("span", "dir", path.slice(0, cut)));
+  span.append(path.slice(cut)); span.title = path;
+  return span;
+}
 const rawUrl = (pid, wt, path) => `/raw/${pid}/${wt}/` + path.split("/").map(encodeURIComponent).join("/");
 
 // One clip at a time, so A/B listening never overlaps.
@@ -261,7 +377,7 @@ async function refreshProjects() {
   try {
     const data = await api("/api/projects");
     S.projects = data.projects.sort((a, b) => (b.pending > 0) - (a.pending > 0) || b.active - a.active);
-    $("#inbox-count").textContent = data.inbox || "";
+    $("#inbox-count").textContent = $("#inbox-count-m").textContent = data.inbox || "";
     S.fileKey = data.filekey; $("#signout").hidden = !data.remote;
     document.body.classList.toggle("waiting", data.inbox > 0);
     const box = $("#projects"); box.innerHTML = "";
@@ -278,6 +394,7 @@ async function refreshProjects() {
 function markNav() {
   document.querySelectorAll(".navitem").forEach(a => a.classList.toggle("on",
     (S.view?.pid && a.dataset.id === S.view.pid) || (S.view?.name === "inbox" && a.id === "nav-inbox")));
+  $("#inbox-btn").classList.toggle("on", S.view?.name === "inbox");
 }
 
 // ------------------------------------------------------------ routing
@@ -285,7 +402,8 @@ function markNav() {
 function every(ms, fn) { fn(); S.timers.push(setInterval(fn, ms)); }
 
 async function route() {
-  S.timers.forEach(clearInterval); S.timers = [];
+  S.timers.forEach(clearInterval); S.timers = []; S.unview = null;
+  setDrawer(false);
   const parts = location.hash.replace(/^#\/?/, "").split("/").map(decodeURIComponent);
   const app = $("#app"); app.innerHTML = "";
   if (parts[0] === "pitch" && parts[1]) {
@@ -494,7 +612,8 @@ function pitchBoard(board, pid, focusId) {
         opts.querySelectorAll(".opt").forEach(x => { x.classList.remove("picked"); x.setAttribute("aria-checked", "false"); });
         t.classList.add("picked"); t.setAttribute("aria-checked", "true"); picked = o;
         prompt.textContent = "You picked " + o.label + ". Any feedback?";
-        ask.classList.add("show"); fb.focus();
+        ask.classList.add("show");
+        if (!touch.matches) fb.focus(); // on a phone the keyboard would cover the options
       });
       opts.append(t);
     }
@@ -600,15 +719,24 @@ function assetsView(body, ctx) {
     viewer.innerHTML = "";
     const src = rawUrl(ctx.pid, ctx.wt, f.path);
     const bar = el("div", "vbar"); const open = el("a", null, "Open in new tab"); open.href = src; open.target = "_blank";
-    bar.append(el("span", "vpath", f.path), el("span", "grow", bytes(f.size)), open);
+    const back = el("button", "vback", "Assets"); back.type = "button";
+    back.onclick = () => history.state?.viewer ? history.back() : unview();
+    bar.append(back, pathLabel(f.path), el("span", "grow", bytes(f.size)), open);
     const stage = el("div", "stage"); stage.append(mediaFor(f.kind, src, f.path.split("/").pop()));
     viewer.append(bar, stage);
+    if (phone.matches && !body.classList.contains("viewing")) {
+      // The phone's back gesture returns to the list instead of leaving the project.
+      listScroll = scrollY; history.pushState({ viewer: 1 }, ""); body.classList.add("viewing"); scrollTo(0, 0);
+    }
     viewer.querySelector("audio,video")?.play().catch(() => {});
   }
+  let listScroll = 0;
+  function unview() { body.classList.remove("viewing"); viewer.querySelector("audio,video")?.pause(); scrollTo(0, listScroll); }
+  S.unview = unview;
   function blank() { viewer.innerHTML = ""; viewer.append(el("p", "blank", "Choose a file from the list to play or view it here.")); }
   async function load() {
     if (!ctx.wt) return;
-    files = []; loaded = false; current = null; blank(); drawChips(); drawList();
+    files = []; loaded = false; current = null; body.classList.remove("viewing"); blank(); drawChips(); drawList();
     try { files = await api(`/api/projects/${ctx.pid}/files?wt=${ctx.wt}`); } catch (e) { files = []; }
     files = files.filter(f => f.kind !== "doc"); loaded = true;
     drawChips(); drawList();
@@ -628,6 +756,8 @@ function docsView(body, ctx, openPath) {
   side.append(head, list);
   const viewer = el("div", "viewer");
   body.append(side, viewer);
+  body.classList.toggle("viewing", !!openPath);
+  if (openPath) scrollTo(0, 0);
   let docs = [], query = "", loadedOnce = false;
   search.oninput = () => { query = search.value.toLowerCase(); drawList(); };
   only.onchange = () => { localStorage.setItem("docsOnlyWt", only.checked ? "1" : "0"); load(); };
@@ -666,7 +796,8 @@ function docsView(body, ctx, openPath) {
     const src = (S.fileKey ? "/k/" + S.fileKey : "") + rawUrl(ctx.pid, f.wt, path);
     const bar = el("div", "vbar"); const tab = el("a", null, "Open in new tab"); tab.href = src; tab.target = "_blank";
     const branch = (ctx.wts.find(w => w.id === f.wt) || {}).branch || f.branch;
-    bar.append(el("span", "vpath", path), el("span", null, "from " + branch), el("span", "grow", "edited " + new Date(f.mtime * 1000).toLocaleString()), tab);
+    const back = el("a", "vback", "Docs"); back.href = `#/p/${ctx.pid}/docs`;
+    bar.append(back, pathLabel(path), el("span", null, "from " + branch), el("span", "grow", "edited " + new Date(f.mtime * 1000).toLocaleString()), tab);
     const frame = el("iframe");
     viewer.append(bar, frame);
     if (/\.html?$/i.test(path)) {
@@ -682,7 +813,7 @@ function docsView(body, ctx, openPath) {
     catch (e) { html = "<pre>" + text.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]) + "</pre>"; }
     frame.srcdoc = `<!DOCTYPE html><html><head><meta charset="utf-8"><base href="${location.origin + src}" target="_blank">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600..800&display=swap" rel="stylesheet">
-<style>body{font:16px/1.65 "Atkinson Hyperlegible",system-ui,sans-serif;max-width:74ch;margin:32px auto;padding:0 28px;color:#1f2433}
+<style>body{font:16px/1.65 "Atkinson Hyperlegible",system-ui,sans-serif;max-width:74ch;margin:clamp(18px,5vw,32px) auto;padding:0 clamp(16px,5vw,28px);color:#1f2433}
 h1,h2,h3,h4{font-family:"Bricolage Grotesque",system-ui,sans-serif;letter-spacing:-.015em;line-height:1.2}
 img{max-width:100%}pre{background:#f3f3f6;padding:10px;overflow:auto;border-radius:6px}code{background:#f3f3f6;padding:1px 4px;border-radius:4px}
 pre code{padding:0}table{border-collapse:collapse}td,th{border:1px solid #ddd;padding:4px 8px}a{color:#b8650d}</style></head><body>${html}</body></html>`;
@@ -703,6 +834,24 @@ pre code{padding:0}table{border-collapse:collapse}td,th{border:1px solid #ddd;pa
   // The newest-copy list covers every worktree, so switching worktrees only matters when ticked.
   ctx.onWt.push(() => { if (only.checked || !loadedOnce) load(); });
 }
+
+// ------------------------------------------------------------ phone drawer
+
+const phone = matchMedia("(max-width: 900px)"), touch = matchMedia("(pointer: coarse)");
+function setDrawer(open) {
+  document.body.classList.toggle("drawer", open);
+  $("#menu").setAttribute("aria-expanded", String(open));
+  $("#scrim").hidden = !open;
+  $("#nav").inert = phone.matches && !open; // keeps the hidden drawer out of the tab order
+  if (open) $("#nav .navitem")?.focus();
+}
+$("#menu").onclick = () => setDrawer(!document.body.classList.contains("drawer"));
+$("#scrim").onclick = () => setDrawer(false);
+document.addEventListener("keydown", e => { if (e.key === "Escape" && document.body.classList.contains("drawer")) { setDrawer(false); $("#menu").focus(); } });
+phone.addEventListener("change", () => { setDrawer(false); document.querySelector(".body.viewing")?.classList.remove("viewing"); });
+// Back from an asset opened on a phone: show the list again.
+window.addEventListener("popstate", () => { if (document.querySelector(".body.viewing") && S.unview) S.unview(); });
+setDrawer(false);
 
 window.addEventListener("hashchange", route);
 refreshProjects().then(route);

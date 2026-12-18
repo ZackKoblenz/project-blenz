@@ -23,7 +23,22 @@ call the Skill tool with `project-blenz` first and pitch the options on Project 
 
 ## Open it from other devices
 
-Project Blenz answers only on this computer until you turn on LAN access:
+Project Blenz answers only on this computer until you turn on remote access. Either way, other
+devices sign in with a password; this computer never needs it.
+
+### Through Tailscale (recommended)
+
+```
+python ~/.claude/skills/project-blenz/scripts/hub.py password        # set the sign-in password
+python ~/.claude/skills/project-blenz/scripts/hub.py tailscale on    # share it on your tailnet
+```
+
+This runs `tailscale serve`, so only devices signed in to your tailnet can reach it, over
+Tailscale's encrypted connection, at `http://<computer-name>/`. No firewall changes are needed.
+`tailscale off` stops sharing.
+
+### On your local network
+
 
 ```
 python ~/.claude/skills/project-blenz/scripts/hub.py password   # set the sign-in password

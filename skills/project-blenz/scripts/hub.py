@@ -13,10 +13,12 @@ Usage (Python 3.8+, standard library only; git on PATH):
   python hub.py serve                                         run the hub (pitch/open start it for you)
   python hub.py password                                      set the password for other devices
   python hub.py lan on|off                                    let other devices on your network sign in
+  python hub.py tailscale on|off                              let devices on your tailnet sign in
 
 Hub address: $BLENZ_HUB_URL, else "url" in ~/.blenz/config.json, else http://127.0.0.1:7777.
 State (pitches, decisions, size cache, log) lives in ~/.blenz/hub/ ($BLENZ_HOME moves ~/.blenz).
 With "lan": true in ~/.blenz/config.json the hub also answers on this computer's network addresses.
+"tailscale": true does the same through `tailscale serve`, so only devices on your tailnet reach it.
 Other devices must sign in with the password; this computer never has to.
 
 PITCH.json (file paths are relative to the pitch file; "id" is optional):
@@ -104,6 +106,24 @@ def lan_names():
     except OSError:
         pass
     return names - {"127.0.0.1"}
+
+
+def tailnet_names():
+    """This computer's MagicDNS names and Tailscale IPv4 address, or nothing without Tailscale."""
+    try:
+        out = subprocess.run(["tailscale", "status", "--json"], capture_output=True, text=True,
+                             timeout=10, creationflags=NO_WINDOW).stdout
+        me = json.loads(out)["Self"]
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError):
+        return set()
+    full = me.get("DNSName", "").rstrip(".").lower()
+    return {n for n in (full, full.split(".")[0]) if n} | {ip for ip in me.get("TailscaleIPs", []) if "." in ip}
+
+
+def tailscale(*args):
+    r = subprocess.run(["tailscale", *args], capture_output=True, text=True, timeout=60, creationflags=NO_WINDOW)
+    if r.returncode:
+        sys.exit("tailscale %s failed: %s" % (" ".join(args), (r.stderr or r.stdout).strip()))
 
 
 def norm(p):
@@ -543,6 +563,7 @@ class Handler(BaseHTTPRequestHandler):
     hub = None
     auth = Auth()
     lan = False
+    tailnet = False
 
     def log_message(self, fmt, *args):
         sys.stderr.write("%s %s\n" % (self.log_date_time_string(), fmt % args))
@@ -563,14 +584,26 @@ class Handler(BaseHTTPRequestHandler):
 
     def host_ok(self):
         # Blocks DNS-rebinding pages from reading the hub through another host name.
-        name, _, port = self.headers.get("Host", "").lower().rpartition(":")
+        host = self.headers.get("Host", "").lower()
+        if self.tailnet and self.proxied():
+            # `tailscale serve` passes on the name the device used, on port 80 or 443.
+            name = re.sub(r":(80|443)$", "", host)
+            return name in self.hub.cached(("tailnet names",), 60, tailnet_names)
+        name, _, port = host.rpartition(":")
         if port != str(self.server.server_address[1]):
             return False
         return name in ("127.0.0.1", "localhost") or (
             self.lan and name in self.hub.cached(("lan names",), 60, lan_names))
 
+    def proxied(self):
+        # `tailscale serve` connects from 127.0.0.1 but adds these headers.
+        return bool(self.headers.get("X-Forwarded-For") or self.headers.get("Tailscale-User-Login"))
+
     def is_local(self):
-        return self.client_address[0] in ("127.0.0.1", "::1")
+        return self.client_address[0] in ("127.0.0.1", "::1") and not self.proxied()
+
+    def client_ip(self):
+        return self.headers.get("X-Forwarded-For", "").split(",")[0].strip() or self.client_address[0]
 
     def cookie_sid(self):
         morsel = http.cookies.SimpleCookie(self.headers.get("Cookie", "")).get("blenz")
@@ -601,12 +634,13 @@ class Handler(BaseHTTPRequestHandler):
 
     def login(self):
         # A form post, so no X-Blenz header; checking Origin stops other sites signing you in.
-        if self.headers.get("Origin") != "http://" + self.headers.get("Host", ""):
+        host = self.headers.get("Host", "")
+        if self.headers.get("Origin") not in ("http://" + host, "https://" + host):
             return self.send_error(403)
         length = min(int(self.headers.get("Content-Length", 0)), 4096)
         form = urllib.parse.parse_qs(self.rfile.read(length).decode("utf-8", "replace"))
         try:
-            sid = self.auth.login(self.client_address[0], form.get("password", [""])[0])
+            sid = self.auth.login(self.client_ip(), form.get("password", [""])[0])
         except PermissionError as e:
             return self.send_html(LOGIN_PAGE.replace("{error}", '<p class="err">%s</p>' % html.escape(str(e))), 401)
         nxt = form.get("next", [""])[0]
@@ -758,8 +792,9 @@ def serve():
     url = urllib.parse.urlparse(hub_url())
     Handler.hub = Hub()
     Handler.lan = bool(config().get("lan"))
-    if Handler.lan and not Handler.auth.has_password():
-        sys.exit("LAN access is on but no password is set. Run: python hub.py password")
+    Handler.tailnet = bool(config().get("tailscale"))
+    if (Handler.lan or Handler.tailnet) and not Handler.auth.has_password():
+        sys.exit("Access from other devices is on but no password is set. Run: python hub.py password")
     port = url.port or 80
     httpd = ThreadingHTTPServer(("0.0.0.0" if Handler.lan else "127.0.0.1", port), Handler)
     print("Project Blenz on %s" % hub_url(), flush=True)
@@ -843,8 +878,8 @@ def wait(pitch_id):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=["pitch", "wait", "open", "serve", "password", "lan"])
-    ap.add_argument("target", nargs="?", help="pitch file (pitch), pitch id (wait) or on/off (lan)")
+    ap.add_argument("command", choices=["pitch", "wait", "open", "serve", "password", "lan", "tailscale"])
+    ap.add_argument("target", nargs="?", help="pitch file (pitch), pitch id (wait) or on/off (lan, tailscale)")
     ap.add_argument("--project", help="project folder (default: current folder)")
     ap.add_argument("--no-open", action="store_true", help="do not open the browser")
     a = ap.parse_args()
@@ -858,6 +893,26 @@ def main():
             sys.exit("The passwords do not match.")
         Auth().set_password(password)
         print("Password set. Devices that were signed in must sign in again.")
+        return
+    if a.command == "tailscale":
+        if a.target not in ("on", "off"):
+            ap.error("tailscale needs on or off")
+        if a.target == "on" and not Auth().has_password():
+            sys.exit("Set a password first: python hub.py password")
+        port = urllib.parse.urlparse(hub_url()).port or 80
+        if a.target == "on":
+            tailscale("serve", "--bg", "--http=80", "http://127.0.0.1:%d" % port)
+        else:
+            tailscale("serve", "--http=80", "off")
+        write_json(HOME / "config.json", dict(config(), tailscale=a.target == "on"))
+        restart()
+        if a.target == "off":
+            print("Tailscale access is off.")
+            return
+        print("Tailscale access is on. On a device in your tailnet, open one of these and sign in:")
+        for name in sorted(tailnet_names(), key=len, reverse=True):
+            if not name[0].isdigit():  # tailscale serve answers by name only
+                print("  http://%s/" % name)
         return
     if a.command == "lan":
         if a.target not in ("on", "off"):

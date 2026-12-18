@@ -11,9 +11,13 @@ Usage (Python 3.8+, standard library only; git on PATH):
   python hub.py wait PITCH_ID                                 wait again for a pitch already sent
   python hub.py open [--project DIR]                          open Project Blenz in the browser
   python hub.py serve                                         run the hub (pitch/open start it for you)
+  python hub.py password                                      set the password for other devices
+  python hub.py lan on|off                                    let other devices on your network sign in
 
 Hub address: $BLENZ_HUB_URL, else "url" in ~/.blenz/config.json, else http://127.0.0.1:7777.
 State (pitches, decisions, size cache, log) lives in ~/.blenz/hub/ ($BLENZ_HOME moves ~/.blenz).
+With "lan": true in ~/.blenz/config.json the hub also answers on this computer's network addresses.
+Other devices must sign in with the password; this computer never has to.
 
 PITCH.json (file paths are relative to the pitch file; "id" is optional):
   {"id": "door-latch", "title": "Workshop door sound", "question": "Which latch?",
@@ -23,11 +27,17 @@ PITCH.json (file paths are relative to the pitch file; "id" is optional):
      {"id": "line", "label": "Bark B", "text": "Feed the reindeer."}]}
 """
 import argparse
+import getpass
 import hashlib
+import hmac
+import html
+import http.cookies
 import json
 import mimetypes
 import os
 import re
+import secrets
+import socket
 import subprocess
 import sys
 import threading
@@ -46,6 +56,8 @@ STATE = HOME / "hub"
 DEFAULT_URL = "http://127.0.0.1:7777"
 PAGE = Path(__file__).with_name("hub.html")
 ABOUT = Path(__file__).with_name("landing.html")
+AUTH = STATE / "auth.json"  # password hash, file-key secret, signed-in sessions
+SESSION_DAYS = 30
 NO_WINDOW = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
 
 KINDS = {
@@ -77,6 +89,21 @@ def hub_url():
         except (OSError, ValueError, KeyError):
             url = DEFAULT_URL
     return url.rstrip("/")
+
+
+def config():
+    return read_json(HOME / "config.json", {})
+
+
+def lan_names():
+    """Host names and IPv4 addresses other devices can use to reach this computer."""
+    host = socket.gethostname()
+    names = {host.lower(), host.lower() + ".local"}
+    try:
+        names.update(info[4][0] for info in socket.getaddrinfo(host, None, socket.AF_INET))
+    except OSError:
+        pass
+    return names - {"127.0.0.1"}
 
 
 def norm(p):
@@ -412,10 +439,110 @@ class Hub:
         return decision
 
 
+# ---------------------------------------------------------------- login
+
+class Auth:
+    """The password other devices sign in with. Requests from this computer skip it."""
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.data, self.mtime = {}, -1
+        self.fails = {}  # client ip -> (failed tries, locked until)
+
+    def current(self):
+        # `hub.py password` writes the file from another process, so reload it when it changes.
+        try:
+            mtime = AUTH.stat().st_mtime
+        except OSError:
+            mtime = None
+        if mtime != self.mtime:
+            self.data, self.mtime = read_json(AUTH, {}), mtime
+        return self.data
+
+    def save(self, data):
+        write_json(AUTH, data)
+        self.data, self.mtime = data, AUTH.stat().st_mtime
+
+    def has_password(self):
+        return "hash" in self.current()
+
+    @staticmethod
+    def pbkdf2(password, salt):
+        return hashlib.pbkdf2_hmac("sha256", password.encode(), bytes.fromhex(salt), 600000).hex()
+
+    @staticmethod
+    def digest(sid):
+        return hashlib.sha256(sid.encode()).hexdigest()
+
+    def set_password(self, password):
+        salt = secrets.token_hex(16)
+        # A new secret and no sessions: every device has to sign in again.
+        self.save({"salt": salt, "hash": self.pbkdf2(password, salt), "secret": secrets.token_hex(32),
+                   "sessions": {}})
+
+    def login(self, ip, password):
+        with self.lock:  # one check at a time also slows guessing
+            tries, until = self.fails.get(ip, (0, 0))
+            if time.time() < until:
+                raise PermissionError("Too many wrong passwords. Try again in a few minutes.")
+            d = self.current()
+            if not ("hash" in d and hmac.compare_digest(self.pbkdf2(password, d["salt"]), d["hash"])):
+                tries += 1
+                self.fails[ip] = (tries, time.time() + 300 if tries >= 5 else 0)
+                raise PermissionError("Wrong password.")
+            self.fails.pop(ip, None)
+            sid = secrets.token_urlsafe(32)
+            now = time.time()
+            sessions = {k: v for k, v in d.get("sessions", {}).items() if v > now}
+            sessions[self.digest(sid)] = now + SESSION_DAYS * 86400
+            self.save(dict(d, sessions=sessions))
+            return sid
+
+    def session(self, sid):
+        """The stored digest of a live session, or None."""
+        key = self.digest(sid)
+        return key if self.current().get("sessions", {}).get(key, 0) > time.time() else None
+
+    def logout(self, sid):
+        with self.lock:
+            d = self.current()
+            sessions = dict(d.get("sessions", {}))
+            if sessions.pop(self.digest(sid), None):
+                self.save(dict(d, sessions=sessions))
+
+    def file_key(self, session):
+        # Sandboxed docs load their images without the login cookie, so the page gives them
+        # a read-only key in the path. It dies with the session.
+        return hmac.new(bytes.fromhex(self.current()["secret"]), session.encode(), "sha256").hexdigest()[:32]
+
+    def key_ok(self, key):
+        now = time.time()
+        return any(v > now and hmac.compare_digest(self.file_key(k), key)
+                   for k, v in self.current().get("sessions", {}).items())
+
+
+LOGIN_PAGE = """<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Sign in to Project Blenz</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#11141c;color:#ebe7dc;
+font:16px/1.5 system-ui,sans-serif}form{background:#171b26;border:1px solid #2c3346;border-radius:14px;
+padding:28px;width:min(340px,86vw)}h1{font-size:22px;margin:0 0 4px}p{color:#9aa2b6;margin:0 0 18px;font-size:14px}
+label{display:block;font-size:14px;margin-bottom:6px}input{box-sizing:border-box;width:100%;padding:10px 12px;
+border-radius:8px;border:1px solid #2c3346;background:#212736;color:#ebe7dc;font:inherit}
+input:focus,button:focus{outline:2px solid #ffc94a;outline-offset:2px}button{margin-top:16px;width:100%;padding:11px;
+border:0;border-radius:8px;background:#ffc94a;color:#2f2818;font:700 15px system-ui,sans-serif;cursor:pointer}
+.err{color:#ff8f7e;margin:12px 0 0}</style></head><body>
+<form method="post" action="/login"><h1>Project Blenz</h1><p>Sign in to see this computer's projects.</p>
+<label for="pw">Password</label><input id="pw" name="password" type="password" autocomplete="current-password" autofocus required>
+<input type="hidden" name="next" id="next"><button type="submit">Sign in</button>{error}</form>
+<script>document.getElementById("next").value = location.hash;</script></body></html>"""
+
+
 # ---------------------------------------------------------------- HTTP
 
 class Handler(BaseHTTPRequestHandler):
     hub = None
+    auth = Auth()
+    lan = False
 
     def log_message(self, fmt, *args):
         sys.stderr.write("%s %s\n" % (self.log_date_time_string(), fmt % args))
@@ -429,10 +556,62 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def end_headers(self):
+        # Keeps file keys in URLs from leaking to other sites through links in docs.
+        self.send_header("Referrer-Policy", "no-referrer")
+        super().end_headers()
+
     def host_ok(self):
         # Blocks DNS-rebinding pages from reading the hub through another host name.
-        port = self.server.server_address[1]
-        return self.headers.get("Host", "") in ("127.0.0.1:%d" % port, "localhost:%d" % port)
+        name, _, port = self.headers.get("Host", "").lower().rpartition(":")
+        if port != str(self.server.server_address[1]):
+            return False
+        return name in ("127.0.0.1", "localhost") or (
+            self.lan and name in self.hub.cached(("lan names",), 60, lan_names))
+
+    def is_local(self):
+        return self.client_address[0] in ("127.0.0.1", "::1")
+
+    def cookie_sid(self):
+        morsel = http.cookies.SimpleCookie(self.headers.get("Cookie", "")).get("blenz")
+        return morsel.value if morsel else ""
+
+    def session(self):
+        sid = self.cookie_sid()
+        return self.auth.session(sid) if sid else None
+
+    def send_html(self, body, status=200, headers=()):
+        body = body.encode() if isinstance(body, str) else body
+        self.send_response(status)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        for k, v in headers:
+            self.send_header(k, v)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def redirect(self, where, headers=()):
+        self.send_response(303)
+        self.send_header("Location", where)
+        for k, v in headers:
+            self.send_header(k, v)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    def login(self):
+        # A form post, so no X-Blenz header; checking Origin stops other sites signing you in.
+        if self.headers.get("Origin") != "http://" + self.headers.get("Host", ""):
+            return self.send_error(403)
+        length = min(int(self.headers.get("Content-Length", 0)), 4096)
+        form = urllib.parse.parse_qs(self.rfile.read(length).decode("utf-8", "replace"))
+        try:
+            sid = self.auth.login(self.client_address[0], form.get("password", [""])[0])
+        except PermissionError as e:
+            return self.send_html(LOGIN_PAGE.replace("{error}", '<p class="err">%s</p>' % html.escape(str(e))), 401)
+        nxt = form.get("next", [""])[0]
+        cookie = "blenz=%s; Path=/; HttpOnly; SameSite=Lax; Max-Age=%d" % (sid, SESSION_DAYS * 86400)
+        self.redirect("/" + (nxt if re.fullmatch(r"#[\w/-]*", nxt) else ""), [("Set-Cookie", cookie)])
 
     def handle_errors(self, fn):
         try:
@@ -447,6 +626,17 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self.host_ok():
             return self.send_error(403)
+        path = urllib.parse.urlparse(self.path).path
+        if path == "/login":
+            return self.send_html(LOGIN_PAGE.replace("{error}", ""))
+        if not self.is_local():
+            m = re.fullmatch(r"/k/(\w+)(/raw/.*)", self.path)
+            if m and self.auth.key_ok(m.group(1)):
+                self.path = m.group(2)
+            elif not self.session():
+                if path in ("/", "/about"):
+                    return self.redirect("/login")
+                return self.send_json({"error": "sign in first"}, 401)
         self.handle_errors(self.route_get)
 
     def route_get(self):
@@ -469,7 +659,9 @@ class Handler(BaseHTTPRequestHandler):
                     pending[p.get("project_id")] = pending.get(p.get("project_id"), 0) + 1
             out = [{"id": p["id"], "name": p["name"], "root": p["root"], "active": p["active"],
                     "pending": pending.get(p["id"], 0)} for p in hub.scan().values()]
-            self.send_json({"projects": out, "inbox": sum(pending.values())})
+            session = None if self.is_local() else self.session()
+            self.send_json({"projects": out, "inbox": sum(pending.values()), "remote": bool(session),
+                            "filekey": self.auth.file_key(session) if session else ""})
         elif (m := re.fullmatch(r"/api/projects/(\w+)/worktrees", path)):
             self.send_json(hub.worktrees(m.group(1)))
         elif (m := re.fullmatch(r"/api/projects/(\w+)/files", path)):
@@ -493,8 +685,23 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         # The custom header forces a CORS preflight, which the hub never answers, so other
         # websites and sandboxed docs cannot post pitches or decisions.
-        if not self.host_ok() or self.headers.get("X-Blenz") != "1":
+        if not self.host_ok():
             return self.send_error(403)
+        if self.path == "/login":
+            return self.login()
+        if self.headers.get("X-Blenz") != "1":
+            return self.send_error(403)
+        if not self.is_local() and not self.session():
+            return self.send_json({"error": "sign in first"}, 401)
+        if self.path == "/logout":
+            self.auth.logout(self.cookie_sid())
+            self.send_response(204)
+            self.send_header("Set-Cookie", "blenz=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0")
+            self.end_headers()
+            return
+        if self.path == "/api/stop" and self.is_local():
+            threading.Thread(target=self.server.shutdown, daemon=True).start()
+            return self.send_json({"stopping": True})
 
         def route():
             try:
@@ -550,9 +757,32 @@ class Handler(BaseHTTPRequestHandler):
 def serve():
     url = urllib.parse.urlparse(hub_url())
     Handler.hub = Hub()
-    httpd = ThreadingHTTPServer(("127.0.0.1", url.port or 80), Handler)
+    Handler.lan = bool(config().get("lan"))
+    if Handler.lan and not Handler.auth.has_password():
+        sys.exit("LAN access is on but no password is set. Run: python hub.py password")
+    port = url.port or 80
+    httpd = ThreadingHTTPServer(("0.0.0.0" if Handler.lan else "127.0.0.1", port), Handler)
     print("Project Blenz on %s" % hub_url(), flush=True)
+    if Handler.lan:
+        for name in sorted(lan_names()):
+            print("  and http://%s:%d for signed-in devices" % (name, port), flush=True)
     httpd.serve_forever()
+
+
+def restart():
+    if alive():
+        api("POST", "/api/stop")
+        for _ in range(50):
+            time.sleep(0.1)
+            if not alive():
+                break
+    ensure_hub()
+
+
+def read_password(prompt):
+    if sys.stdin.isatty():
+        return getpass.getpass(prompt)
+    return sys.stdin.readline().rstrip("\r\n")  # piped in, e.g. from a password manager
 
 
 # ---------------------------------------------------------------- agent side
@@ -613,13 +843,38 @@ def wait(pitch_id):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=["pitch", "wait", "open", "serve"])
-    ap.add_argument("target", nargs="?", help="pitch file (pitch) or pitch id (wait)")
+    ap.add_argument("command", choices=["pitch", "wait", "open", "serve", "password", "lan"])
+    ap.add_argument("target", nargs="?", help="pitch file (pitch), pitch id (wait) or on/off (lan)")
     ap.add_argument("--project", help="project folder (default: current folder)")
     ap.add_argument("--no-open", action="store_true", help="do not open the browser")
     a = ap.parse_args()
     if a.command == "serve":
         return serve()
+    if a.command == "password":
+        password = read_password("New password for Project Blenz: ")
+        if len(password) < 8:
+            sys.exit("Use at least 8 characters.")
+        if sys.stdin.isatty() and getpass.getpass("Type it again: ") != password:
+            sys.exit("The passwords do not match.")
+        Auth().set_password(password)
+        print("Password set. Devices that were signed in must sign in again.")
+        return
+    if a.command == "lan":
+        if a.target not in ("on", "off"):
+            ap.error("lan needs on or off")
+        if a.target == "on" and not Auth().has_password():
+            sys.exit("Set a password first: python hub.py password")
+        write_json(HOME / "config.json", dict(config(), lan=a.target == "on"))
+        restart()
+        if a.target == "off":
+            print("LAN access is off. Only this computer can open Project Blenz.")
+            return
+        port = urllib.parse.urlparse(hub_url()).port or 80
+        print("LAN access is on. On another device, open one of these and sign in:")
+        for name in sorted(lan_names()):
+            print("  http://%s:%d" % (name, port))
+        print("Windows Firewall must allow TCP port %d from your local network." % port)
+        return
     project = str(Path(a.project or os.getcwd()).resolve())
     ensure_hub()
     if a.command == "open":

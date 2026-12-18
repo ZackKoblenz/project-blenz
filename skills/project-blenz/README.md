@@ -21,6 +21,30 @@ Whenever the owner must choose between options (old vs new asset, variants, rewr
 call the Skill tool with `project-blenz` first and pitch the options on Project Blenz, not in chat.
 ```
 
+## Open it from other devices
+
+Project Blenz answers only on this computer until you turn on LAN access:
+
+```
+python ~/.claude/skills/project-blenz/scripts/hub.py password   # set the sign-in password
+python ~/.claude/skills/project-blenz/scripts/hub.py lan on      # restart it on your network
+```
+
+`lan on` prints the addresses to open, such as `http://192.168.0.20:7777`. Other devices sign in
+with the password and stay signed in for 30 days. This computer never needs the password. After
+five wrong passwords from one device, that device waits five minutes. Setting a new password
+signs every device out. `lan off` turns it back to this computer only.
+
+Allow TCP port 7777 from your local network through the firewall. On Windows, in an admin
+PowerShell:
+
+```
+New-NetFirewallRule -DisplayName "Project Blenz (local network)" -Direction Inbound -Protocol TCP -LocalPort 7777 -RemoteAddress LocalSubnet -Action Allow
+```
+
+The site uses plain HTTP, so anyone on your network who can watch traffic could read it. Use it
+on a home network you trust, not on public Wi-Fi.
+
 ## Files
 
 - `SKILL.md`: when and how agents pitch.

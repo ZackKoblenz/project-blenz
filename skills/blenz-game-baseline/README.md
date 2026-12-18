@@ -1,10 +1,14 @@
 # blenz-game-baseline
 
-A Claude skill with house rules for making games with AI agents: fun-first priorities, American
+An Agent Skill with house rules for making games with AI agents: fun-first priorities, American
 English, how to write dialogue and story text (say it straight, show don't tell), how agents
 split and verify work, asset approval, and docs that come with a visual page.
 
 ## Install
+
+**Codex, Gemini CLI and OpenCode:** Choose Shared in the installer or copy this folder
+to `~/.agents/skills/blenz-game-baseline/`. Restart the agent. For automatic loading, use
+the equivalent instructions below in your agent's project instruction file, referring to skills by name.
 
 **Claude Code:** unzip `blenz-game-baseline.skill` (it is a zip file) into `~/.claude/skills/`, so you
 end up with `~/.claude/skills/blenz-game-baseline/SKILL.md`. Restart Claude Code.

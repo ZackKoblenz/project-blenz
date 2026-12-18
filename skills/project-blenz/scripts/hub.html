@@ -9,7 +9,7 @@
    that means "this needs you" or "this one is picked". Everything else stays quiet. */
 :root {
   --ink:#11141c; --deck:#171b26; --tile:#212736; --tile-hi:#2a3144; --rule:#2c3346;
-  --paper:#ebe7dc; --mist:#9aa2b6; --marigold:#ffc94a; --marigold-deep:#2f2818;
+  --paper:#ebe7dc; --mist:#aeb8cd; --marigold:#ffc94a; --marigold-deep:#2f2818;
   --mint:#74d3bd; --coral:#ff8f7e;
   --display:"Bricolage Grotesque", system-ui, sans-serif;
   --body:"Atkinson Hyperlegible", system-ui, sans-serif;
@@ -26,8 +26,9 @@ button, input, select, textarea { font:inherit; color:inherit; }
 /* ---- sidebar */
 nav { background:var(--deck); border-right:1px solid var(--rule); overflow:auto; padding:22px 12px; }
 .brand { display:flex; align-items:center; gap:11px; padding:0 10px 22px; font:700 21px/1 var(--display); letter-spacing:-.02em; }
-.lamp { width:14px; height:14px; border-radius:4px; background:#5a5238; flex:none; transition:background .3s, box-shadow .3s; }
-body.waiting .lamp { background:var(--marigold); box-shadow:0 0 0 3px rgba(255,201,74,.18), 0 0 18px rgba(255,201,74,.55); }
+.lamp { width:23px; height:24px; background:var(--marigold); flex:none;
+  clip-path:polygon(50% 0,100% 24%,50% 48%,0 24%,0 38%,50% 62%,100% 38%,100% 53%,50% 77%,0 53%,0 68%,50% 92%,100% 68%,100% 77%,50% 100%,0 77%,0 24%); }
+body.waiting .brand { color:var(--marigold); }
 .navitem { display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:10px; margin-bottom:2px; color:var(--mist); }
 .navitem:hover { background:var(--tile); color:var(--paper); }
 .navitem.on { background:var(--tile-hi); color:var(--paper); }
@@ -61,7 +62,7 @@ input[type=search]::placeholder { color:var(--mist); }
 .body { flex:1; min-height:0; display:flex; }
 .scroll { overflow:auto; }
 .board { flex:1; min-width:0; padding:22px 32px 80px; }
-.board > * { max-width:1080px; }
+.board > * { max-width:1440px; }
 .chips { display:flex; gap:8px; flex-wrap:wrap; }
 .chip { border:1px solid var(--rule); background:transparent; color:var(--mist); border-radius:20px; padding:4px 13px; cursor:pointer; font-size:14px; }
 .chip:hover { color:var(--paper); border-color:var(--mist); }
@@ -71,45 +72,73 @@ h2 { font:700 18px var(--display); margin:34px 0 14px; letter-spacing:-.01em; }
 .empty, .more { color:var(--mist); }
 .more { font-size:13px; padding:10px; }
 
-/* ---- pitches: a waiting pitch carries the lamp's color on its edge */
-.section-head { display:flex; align-items:center; gap:16px; margin:34px 0 14px; }
+/* ---- worktrees */
+.worktrees { font-variant-numeric:tabular-nums; }
+.wt-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); border-radius:14px;
+  background:var(--deck); color:var(--mist); padding:18px 0; font-size:14px; }
+.wt-summary > div { padding:0 9%; }
+.wt-summary > div + div { border-left:1px solid var(--rule); }
+.wt-summary strong { display:block; color:var(--paper); font:700 clamp(18px,2.4vw,30px) var(--display); margin-top:4px; }
+.wt-summary.behind > div:last-child strong { color:var(--coral); }
+.wt-line { display:grid; grid-template-columns:1.1fr 1fr 1.3fr; gap:5%; align-items:center; padding:16px 0;
+  border-top:1px solid var(--rule); overflow-wrap:anywhere; }
+.wt-labels { color:var(--mist); font-size:14px; border:none; padding:6px 0; }
+.wt-track { height:6px; border-radius:3px; background:var(--rule); position:relative; margin-top:6px; }
+.wt-track i { display:block; position:absolute; height:100%; background:#89ade9; border-radius:3px; }
+.wt-counts { display:flex; justify-content:space-between; flex-wrap:wrap; column-gap:6px; }
+.wt-axis i:first-child { right:50%; background:var(--coral); }
+.wt-axis i:last-child { left:50%; background:var(--mint); }
+.wt-axis::after { content:""; position:absolute; width:1px; height:12px; top:-3px; left:50%; background:var(--mist); }
+@media (max-width:600px) {
+  .wt-line { grid-template-columns:1fr 1.4fr; gap:6px 6%; font-size:14px; }
+  .wt-line strong { grid-column:1/-1; font-size:16px; }
+  .wt-labels { display:none; }
+  .wt-summary { font-size:13px; }
+  .wt-summary strong { font-size:clamp(13px,4vw,18px); }
+  .wt-summary > div { padding:0 6%; }
+}
+
+/* ---- pitches */
+.section-head { display:flex; align-items:center; justify-content:space-between; gap:16px; margin:26px 0 10px; }
 .section-head h2 { margin:0; }
 .section-head select { font-size:14px; padding:5px 8px; }
-.pitch { border-left:3px solid var(--marigold); padding:2px 0 4px 22px; margin-bottom:34px; }
-.pitch.done { border-left-color:var(--rule); margin-bottom:8px; padding-left:0; border-left:0; }
-.pitch.done > h3 { display:none; }
-.pitch.done > .q { margin-top:12px; }
-.pitch.done > .opts, .pitch.done > .q, .pitch.done > .verdict { margin-left:18px; }
-.pitch.done:not(.collapsed) { margin-bottom:26px; }
+.waiting-count { color:var(--marigold); background:var(--marigold-deep); font:600 14px var(--display); letter-spacing:normal;
+  vertical-align:middle; margin-left:12px; padding:4px 10px; border-radius:20px; }
+.waiting-count:empty { display:none; }
+.pitch { margin:18px 0; padding:clamp(14px,1.5vw,24px); background:var(--deck); border:1px solid var(--rule); border-radius:15px; overflow-wrap:anywhere; }
+.pitch.done { background:transparent; border:0; border-radius:0; margin:0; padding:0; }
+.pitch.done + .pitch.done { border-top:1px solid var(--rule); }
+.pitch.done > h3, .pitch.done > .ptag { display:none; }
+.pitch.done:not(.collapsed) { padding-bottom:24px; }
 .pitch.collapsed > :not(.mini) { display:none; }
-.mini { display:flex; align-items:center; gap:12px; width:100%; text-align:left; background:var(--deck); border:1px solid var(--rule);
-  border-radius:12px; padding:8px 14px 8px 8px; cursor:pointer; min-height:48px; }
-.mini:hover { background:var(--tile); }
-.mini-thumb { width:32px; height:32px; border-radius:6px; object-fit:cover; flex:none; background:var(--ink); }
-.mini-pick { flex:none; max-width:40%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:700; font-size:13px;
-  color:var(--marigold); background:var(--marigold-deep); border:1px solid rgba(255,201,74,.45); border-radius:8px; padding:3px 9px 3px 7px; }
-.mini-pick::before { content:"\2713"; margin-right:6px; }
-.mini:not(:has(.mini-thumb)) { padding-left:10px; }
-.mini-title { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:600 15px var(--display); color:var(--paper); }
-.mini .ptag { margin:0; flex:none; }
+.mini { display:flex; align-items:center; gap:14px; width:100%; text-align:left; background:transparent;
+  border:0; border-radius:8px; padding:12px 6px; cursor:pointer; line-height:1.35; }
+.mini:hover { background:var(--deck); }
+.mini-thumb { width:46px; height:44px; border-radius:8px; object-fit:cover; flex:none; background:var(--tile);
+  display:grid; place-items:center; color:#98bdf7; font-size:20px; }
+.mini-copy { flex:1; min-width:0; }
+.mini-title { font:700 16px var(--display); }
+.mini-pick { display:block; color:var(--mist); font-size:14px; margin-top:3px; }
+.mini-pick::before { content:"\2713"; margin-right:6px; color:var(--mint); }
+.mini .ptag { margin:0; max-width:25%; }
 .mini-date { flex:none; color:var(--mist); font-size:13px; }
 .chev { flex:none; width:8px; height:8px; border-right:2px solid var(--mist); border-bottom:2px solid var(--mist); transform:rotate(45deg); margin:0 4px 4px; transition:transform .15s; }
 .mini[aria-expanded="true"] .chev { transform:rotate(-135deg); margin-bottom:-4px; }
 .pitch.hide { display:none; }
 .pitch.flash h3 { text-decoration:underline var(--marigold) 3px; text-underline-offset:6px; }
 .pitch h3 { margin:0; font:700 23px/1.2 var(--display); letter-spacing:-.015em; }
-.ptag { font:400 13px var(--body); color:var(--mist); margin-left:10px; }
+.ptag { font:600 13px var(--display); color:var(--mist); margin-bottom:6px; }
 .q { color:var(--mist); margin:4px 0 16px; max-width:70ch; }
-.opts { display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:14px; }
-.opt { position:relative; border:2px solid transparent; border-radius:14px; padding:14px; cursor:pointer; background:var(--tile); }
+.opts { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%,280px), 1fr)); gap:14px; margin-top:16px; }
+.opt { min-width:0; position:relative; border:2px solid var(--rule); border-radius:14px; padding:14px; cursor:pointer; background:var(--tile); }
 .opt:hover { background:var(--tile-hi); }
-.opt.picked { border-color:var(--marigold); background:var(--marigold-deep); box-shadow:0 0 28px rgba(255,201,74,.16); animation:pick .18s ease-out; }
+.opt.picked { border-color:var(--marigold); background:var(--marigold-deep); animation:pick .18s ease-out; }
 @keyframes pick { from { transform:scale(.985); } to { transform:none; } }
-.tick { position:absolute; top:12px; right:12px; width:24px; height:24px; border-radius:7px; border:2px solid var(--rule);
+.tick { position:absolute; top:12px; right:12px; width:24px; height:24px; border-radius:50%; border:2px solid var(--mist);
   display:grid; place-items:center; font-weight:700; color:var(--ink); font-size:14px; }
 .opt.picked .tick { background:var(--marigold); border-color:var(--marigold); }
 .opt.picked .tick::after { content:"\2713"; }
-.label { font-weight:700; padding-right:32px; }
+.label { font-weight:700; padding-right:32px; min-height:24px; }
 .note { color:var(--mist); font-size:13px; margin-top:2px; }
 .badge { font-size:12px; font-weight:400; color:var(--mist); border:1px solid var(--rule); border-radius:6px; padding:0 6px; margin-left:8px; }
 .media { margin-top:12px; }
@@ -120,16 +149,24 @@ h2 { font:700 18px var(--display); margin:34px 0 14px; letter-spacing:-.01em; }
 .media blockquote { margin:0; padding:2px 0 2px 14px; border-left:3px solid var(--rule); white-space:pre-wrap; font-size:16px; }
 .media pre { margin:0; max-height:300px; overflow:auto; font-size:13px; background:var(--ink); padding:10px; border-radius:10px; white-space:pre-wrap; }
 .media a.file { color:var(--marigold); text-decoration:underline; text-underline-offset:3px; }
-.ask { margin-top:16px; display:none; max-width:640px; } .ask.show { display:block; }
-.ask p { margin:0 0 8px; font-weight:700; }
-textarea { width:100%; min-height:76px; background:var(--ink); border:1px solid var(--rule); border-radius:10px; padding:10px; resize:vertical; }
-.send { margin-top:10px; background:var(--marigold); color:var(--ink); border:0; border-radius:10px; padding:9px 22px; font-weight:700; cursor:pointer; }
+.opt.visual { padding:0; }
+.visual .media { margin:0; background:var(--ink); border-radius:12px 12px 0 0; overflow:hidden; }
+.visual .media img { width:100%; height:clamp(190px,23vw,440px); max-height:none; object-fit:contain; border-radius:0; }
+.visual .media model-viewer { height:clamp(250px,24vw,440px); }
+.visual .label { position:relative; padding:12px 44px 12px 14px; }
+.visual .tick { top:12px; right:10px; width:22px; height:22px; }
+.visual .note { margin:-5px 14px 12px; }
+.ask { margin-top:16px; display:none; gap:12px; align-items:start; }
+.ask.show { display:flex; }
+textarea { width:100%; min-height:46px; background:var(--ink); border:1px solid var(--rule); border-radius:10px; padding:10px; resize:vertical; }
+.send { background:var(--marigold); color:var(--ink); border:0; border-radius:10px; padding:11px 20px; font-weight:700; cursor:pointer; flex:none; max-width:45%; overflow-wrap:anywhere; }
 .send:hover { filter:brightness(1.07); }
 .send:disabled { opacity:.5; cursor:default; }
 .done .opt { cursor:default; } .done .opt:not(.picked) { opacity:.45; }
-.done .opts { grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); }
+.done .opt.picked { background:var(--tile); border-color:var(--mint); }
+.done .opt.picked .tick { background:var(--mint); border-color:var(--mint); }
 .verdict { margin-top:14px; max-width:70ch; }
-.verdict strong { color:var(--marigold); }
+.verdict strong { color:var(--mint); }
 .verdict q { display:block; color:var(--mist); margin-top:2px; }
 
 /* ---- side panels */
@@ -220,10 +257,13 @@ textarea { width:100%; min-height:76px; background:var(--ink); border:1px solid 
   .section-head { flex-wrap:wrap; gap:8px 12px; }
   .section-head select { font-size:16px; padding:7px 10px; }
 
-  .pitch { padding-left:14px; margin-bottom:30px; }
+  .pitch { padding:12px; }
   .pitch h3 { font-size:21px; }
-  .ptag { display:block; margin:2px 0 0; }
-  .opts, .done .opts { grid-template-columns:1fr; gap:10px; }
+  .opts { grid-template-columns:minmax(0,1fr); gap:10px; }
+  .opts.images { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .images .visual .media img { height:clamp(125px,36vw,300px); }
+  .images .visual .label { padding:10px 30px 10px 8px; font-size:14px; }
+  .images .visual .tick { width:18px; height:18px; right:6px; top:11px; }
   .opt { padding:14px 14px 16px; }
   .tick { width:28px; height:28px; top:12px; right:12px; }
   .label { padding-right:40px; min-height:28px; }
@@ -231,22 +271,13 @@ textarea { width:100%; min-height:76px; background:var(--ink); border:1px solid 
   .media model-viewer { height:290px; }
   .media img { max-height:60vh; }
   /* Once an option is picked, the feedback box and Send stay pinned under your thumb. */
-  .ask.show { position:sticky; bottom:0; z-index:5; max-width:none; margin:14px -16px 0 -14px;
+  .ask.show { display:block; border-radius:0 0 14px 14px; position:sticky; bottom:0; z-index:5; margin:14px -12px -12px;
     padding:12px 16px calc(12px + env(safe-area-inset-bottom)); background:var(--deck);
     border-top:1px solid var(--rule); box-shadow:0 -14px 30px rgba(5,7,12,.45); }
-  .ask p { font-size:15px; }
   .ask textarea { min-height:52px; }
-  .send { width:100%; min-height:48px; font-size:16px; }
-  /* Decided rows: title on top, the pick under it, so neither gets cut to a few letters. */
-  .mini { display:grid; grid-template-columns:auto minmax(0,1fr) auto auto; grid-template-areas:"thumb title date chev" "thumb pick pick chev";
-    column-gap:10px; row-gap:5px; padding:10px 12px 10px 10px; }
-  .mini-thumb { grid-area:thumb; width:44px; height:44px; align-self:center; }
-  .mini-title { grid-area:title; }
-  .mini-pick { grid-area:pick; max-width:100%; justify-self:start; }
-  .mini-date { grid-area:date; }
-  .mini .chev { grid-area:chev; align-self:center; }
+  .send { width:100%; max-width:none; margin-top:6px; min-height:48px; font-size:16px; }
+  .mini { gap:10px; padding:12px 0; }
   .mini .ptag { display:none; }
-
   .docs-list { width:auto; border:0; background:transparent; }
   .panel-head { padding:16px; }
   .panel-head .chip { font-size:15px; padding:7px 14px; }
@@ -275,7 +306,11 @@ textarea { width:100%; min-height:76px; background:var(--ink); border:1px solid 
   .asset-viewer .media img { max-height:none; }
 }
 @media (max-width: 420px) {
-  .tabs a { font-size:15px; }
+  .mini-date { display:none; }
+  .tabs a { font-size:14px; }
+  .appbar { gap:6px; }
+  .appbar .brand { font-size:16px; gap:6px; }
+  .inbox-btn { padding:0 9px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation:none !important; transition:none !important; } }
 </style></head><body>
@@ -381,7 +416,7 @@ async function refreshProjects() {
     S.fileKey = data.filekey; $("#signout").hidden = !data.remote;
     document.body.classList.toggle("waiting", data.inbox > 0);
     const box = $("#projects"); box.innerHTML = "";
-    if (!S.projects.length) box.append(el("p", "empty", "Projects show up here after an agent works in a git folder."));
+    if (!S.projects.length) box.append(el("p", "empty", "Open the hub or pitch from a Git folder to add a project."));
     for (const p of S.projects) {
       const a = el("a", "navitem"); a.href = "#/p/" + p.id; a.dataset.id = p.id;
       const nm = el("span", "nm", p.name); nm.append(el("small", null, ago(p.active) || p.root)); nm.title = p.root;
@@ -415,15 +450,15 @@ async function route() {
     if (!S.projects.length) await refreshProjects();
     const project = S.projects.find(p => p.id === parts[1]);
     if (!project) { app.append(el("p", "empty", "Unknown project.")); S.view = null; return markNav(); }
-    S.view = { name: ["docs", "assets"].includes(parts[2]) ? parts[2] : "pitches", pid: project.id, project };
+    S.view = { name: ["docs", "assets", "worktrees"].includes(parts[2]) ? parts[2] : "pitches", pid: project.id, project };
     projectView(app, project, S.view.name, parts.slice(3).join("/"));
   } else {
     S.view = { name: "inbox" };
     const top = el("div", "top"); top.style.paddingBottom = "22px";
-    top.append(el("h1", null, "Inbox"), el("div", "path", "Pitches from every project, waiting ones first."));
+    top.append(el("h1", null, "Inbox"));
     const body = el("div", "body"); const board = el("section", "board scroll");
     body.append(board); app.append(top, body);
-    pitchBoard(board, null, parts[1]);
+    pitchBoard(board, null, parts[1], top.firstChild);
   }
   markNav();
 }
@@ -441,10 +476,12 @@ function projectView(app, project, tab, rest) {
   sel.setAttribute("aria-label", "Worktree");
   wtRow.append(sel, info);
   const tabs = el("div", "tabs");
-  for (const [id, label] of [["pitches","Pitches"],["assets","Assets"],["docs","Docs"]]) {
+  for (const [id, label] of [["pitches","Pitches"],["assets","Assets"],["docs","Docs"],["worktrees","Worktrees"]]) {
     const a = el("a", tab === id ? "on" : "", label); a.href = `#/p/${pid}/${id}`; tabs.append(a);
   }
-  top.append(row, wtRow, tabs);
+  top.append(row);
+  if (tab !== "worktrees") top.append(wtRow);
+  top.append(tabs);
   const body = el("div", "body");
   app.append(top, body);
 
@@ -462,12 +499,18 @@ function projectView(app, project, tab, rest) {
     const total = ctx.wts.reduce((s, x) => s + (x.size || 0), 0);
     info.append(el("span", null, `${ctx.wts.length} worktree${ctx.wts.length > 1 ? "s" : ""} use ${bytes(total)}`));
   }
+  const overview = tab === "worktrees" && worktreeBoard(body, ctx);
   async function loadWts() {
     let wts;
-    try { wts = await api(`/api/projects/${pid}/worktrees`); } catch (e) { return; }
+    try { wts = await api(`/api/projects/${pid}/worktrees`); }
+    catch (e) {
+      if (overview) overview("Could not load worktrees. Refresh to try again.");
+      return;
+    }
     const first = !ctx.wts.length;
     ctx.wts = wts;
     if (!wts.find(w => w.id === ctx.wt)) ctx.wt = wts[0]?.id;
+    if (overview) return overview();
     sel.innerHTML = "";
     for (const w of wts) {
       const ab = w.upstream ? `↑${w.ahead} ↓${w.behind}` : "no remote";
@@ -482,18 +525,86 @@ function projectView(app, project, tab, rest) {
   S.timers.push(setInterval(() => { if (ctx.wts.some(w => w.size == null)) loadWts(); }, 4000));
   loadWts();
 
+  if (overview) return;
   if (tab === "docs") docsView(body, ctx, rest);
   else if (tab === "assets") assetsView(body, ctx);
   else {
     const board = el("section", "board scroll");
     body.append(board);
-    pitchBoard(board, pid, rest);
+    pitchBoard(board, pid, rest, row.firstChild);
   }
+}
+
+function worktreeBoard(body, ctx) {
+  const board = el("section", "board scroll worktrees"), summary = el("div", "wt-summary");
+  const head = el("div", "section-head"), title = el("h2", null, "Loading worktrees…"), sort = el("select");
+  sort.setAttribute("aria-label", "Sort worktrees");
+  for (const [key, label] of [["size", "Largest first"], ["behind", "Most behind"], ["ahead", "Most ahead"]]) {
+    sort.append(new Option(label, key));
+  }
+  const list = el("div");
+  head.append(title, sort);
+  board.append(summary, head, list);
+  body.append(board);
+  sort.onchange = () => draw();
+
+  function draw(error) {
+    const rows = ctx.wts;
+    title.textContent = error || rows.length + (rows.length === 1 ? " worktree" : " worktrees");
+    if (!rows.length) return;
+    const max = key => Math.max(...rows.map(w => w[key] || 0));
+    const sum = key => rows.reduce((n, w) => n + (w[key] || 0), 0);
+    const disk = max("size") || 1, commits = Math.max(1, max("behind"), max("ahead"));
+    const tracking = rows.some(w => w.upstream);
+    const metric = (label, value) => {
+      const stat = el("div", null, label);
+      stat.append(el("strong", null, value));
+      return stat;
+    };
+    summary.replaceChildren(metric("On disk", rows.some(w => w.size == null) ? "Measuring…" : bytes(sum("size"))),
+      metric("Unpushed", tracking ? sum("ahead") : "—"), metric("Most behind", tracking ? max("behind") : "—"));
+    summary.classList.toggle("behind", max("behind") > 0);
+    const columns = el("div", "wt-line wt-labels");
+    for (const label of ["Branch", "On disk", "Commits vs upstream"]) columns.append(el("span", null, label));
+    list.replaceChildren(columns);
+    const bar = percent => {
+      const fill = el("i");
+      fill.style.width = percent + "%";
+      return fill;
+    };
+    const key = sort.value;
+    for (const w of [...rows].sort((a,b) => (b[key] ?? -1) - (a[key] ?? -1))) {
+      const row = el("div", "wt-line");
+      const branch = el("strong", null, w.branch);
+      branch.title = w.path;
+      const size = el("div", null, bytes(w.size)), track = el("div", "wt-track");
+      track.append(bar(w.size / disk * 100));
+      size.append(track);
+      const sync = el("div");
+      if (!w.upstream) sync.textContent = "No remote branch";
+      else {
+        sync.title = w.upstream;
+        if (!w.ahead && !w.behind) sync.textContent = "In sync";
+        else {
+          const labels = el("div", "wt-counts"), axis = el("div", "wt-track wt-axis");
+          labels.append(el("span", "down", w.behind ? w.behind + " behind" : ""),
+            el("span", "up", w.ahead ? w.ahead + " ahead" : ""));
+          axis.append(bar(w.behind / commits * 50), bar(w.ahead / commits * 50));
+          sync.append(labels, axis);
+        }
+      }
+      row.append(branch, size, sync);
+      list.append(row);
+    }
+  }
+  return draw;
 }
 
 // ------------------------------------------------------------ pitch board
 
-function pitchBoard(board, pid, focusId) {
+function pitchBoard(board, pid, focusId, title) {
+  const waiting = el("span", "waiting-count");
+  title.append(waiting);
   const shown = {};
   let filter = "all";
   const chips = el("div", "chips");
@@ -511,8 +622,8 @@ function pitchBoard(board, pid, focusId) {
   for (const [k, [label]] of Object.entries(SORTS)) { const o = el("option", null, label); o.value = k; sortSel.append(o); }
   sortSel.value = sortBy;
   sortSel.onchange = () => { sortBy = sortSel.value; localStorage.setItem("decidedSort", sortBy); order(); };
-  const decidedHead = el("div", "section-head"); decidedHead.append(el("h2", null, "Decided"), sortSel);
-  board.append(chips, el("h2", null, "Waiting on you"), pending, decidedHead, decided);
+  const decidedHead = el("div", "section-head"); decidedHead.append(el("h2", null, "Decision history"), sortSel);
+  board.append(chips, pending, decidedHead, decided);
 
   function order() {
     const all = Object.values(shown);
@@ -536,11 +647,13 @@ function pitchBoard(board, pid, focusId) {
     }
   }
   function applyFilter() {
+    const count = Object.values(shown).filter(s => !s.decision).length;
+    waiting.textContent = count ? count + " waiting" : "";
     Object.values(shown).forEach(s => s.el.classList.toggle("hide", filter !== "all" && !s.kinds.includes(filter)));
     for (const box of [pending, decided]) {
       const has = [...box.querySelectorAll(".pitch")].some(c => !c.classList.contains("hide"));
       let empty = box.querySelector(":scope > .empty");
-      if (!has && !empty) { empty = el("p", "empty", box === pending ? "Nothing is waiting. New pitches from agents land here." : "Pitches you decide move here."); box.append(empty); }
+      if (!has && !empty) { empty = el("p", "empty", box === pending ? (count ? "No waiting pitches match this filter." : "All caught up.") : "No decisions yet."); box.append(empty); }
       if (has && empty) empty.remove();
     }
   }
@@ -566,7 +679,12 @@ function pitchBoard(board, pid, focusId) {
     s.decision = d;
     const card = s.el; card.classList.add("done");
     card.querySelector(".ask")?.remove();
-    card.querySelectorAll(".opt").forEach(x => x.classList.toggle("picked", x.dataset.id === d.approved.id));
+    card.querySelectorAll(".opt").forEach(x => {
+      x.classList.toggle("picked", x.dataset.id === d.approved.id);
+      x.setAttribute("aria-checked", String(x.dataset.id === d.approved.id));
+      x.setAttribute("aria-disabled", "true");
+      x.tabIndex = -1;
+    });
     const v = el("div", "verdict", "Approved ");
     v.append(el("strong", null, d.approved.label));
     if (d.feedback) v.append(el("q", null, d.feedback));
@@ -576,7 +694,10 @@ function pitchBoard(board, pid, focusId) {
     const pick = el("span", "mini-pick", d.approved.label);
     const thumb = d.approved.kind === "image" && el("img", "mini-thumb");
     if (thumb) { thumb.src = `/pitchfile/${encodeURIComponent(id)}/${encodeURIComponent(d.approved.id)}`; thumb.alt = ""; }
-    mini.append(...[thumb, pick, el("span", "mini-title", s.p.title)].filter(Boolean));
+    const copy = el("span", "mini-copy");
+    copy.append(el("span", "mini-title", s.p.title), pick);
+    const icons = {audio:"♫", video:"▷", text:"T", model:"◇"};
+    mini.append(thumb || el("span", "mini-thumb", icons[d.approved.kind] || "▧"), copy);
     if (!pid && s.p.project_name) mini.append(el("span", "ptag", s.p.project_name));
     mini.append(el("span", "mini-date", new Date(d.decided_at).toLocaleDateString(undefined, { month: "short", day: "numeric" })), el("span", "chev"));
     if (d.feedback) mini.title = "Your feedback: " + d.feedback;
@@ -589,29 +710,39 @@ function pitchBoard(board, pid, focusId) {
   function renderPitch(p, showProject) {
     const card = el("section", "pitch"); card.id = "pitch-" + p.id;
     const h = el("h3", null, p.title);
-    if (showProject && p.project_name) h.append(el("span", "ptag", p.project_name));
+    if (showProject && p.project_name) card.append(el("div", "ptag", p.project_name));
     card.append(h);
     if (p.question) card.append(el("p", "q", p.question));
     const opts = el("div", "opts"), ask = el("div", "ask");
-    const prompt = el("p"), fb = el("textarea"), send = el("button", "send", "Send to agent");
-    fb.placeholder = "Optional. The agent reads this with your pick.";
+    const fb = el("textarea"), send = el("button", "send", "Send to agent");
+    fb.rows = 1;
+    fb.placeholder = "Optional feedback for the agent";
+    fb.setAttribute("aria-label", fb.placeholder);
     opts.setAttribute("role", "radiogroup");
-    ask.append(prompt, fb, send);
+    opts.setAttribute("aria-label", p.title);
+    if (p.options.length === 2 && p.options.every(o => o.kind === "image")) opts.classList.add("images");
+    ask.append(fb, send);
     let picked = null;
     for (const o of p.options) {
       const t = el("div", "opt"); t.dataset.id = o.id; t.tabIndex = 0; t.setAttribute("role", "radio");
       const lab = el("div", "label", o.label);
       if (o.current) lab.append(el("span", "badge", "current"));
-      t.append(el("div", "tick"), lab);
+      t.setAttribute("aria-checked", "false");
+      lab.append(el("span", "tick"));
+      t.append(lab);
       if (o.note) t.append(el("div", "note", o.note));
       const src = `/pitchfile/${encodeURIComponent(p.id)}/${encodeURIComponent(o.id)}`;
-      t.append(mediaFor(o.kind, src, o.name || o.label, o.text));
+      const media = mediaFor(o.kind, src, o.name || o.label, o.text);
+      if (["image", "model", "video"].includes(o.kind)) {
+        t.classList.add("visual");
+        t.prepend(media);
+      } else t.append(media);
       t.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target === t) { e.preventDefault(); t.click(); } });
       t.addEventListener("click", e => {
         if (card.classList.contains("done") || e.target.closest("audio,video,a,model-viewer,pre")) return;
         opts.querySelectorAll(".opt").forEach(x => { x.classList.remove("picked"); x.setAttribute("aria-checked", "false"); });
         t.classList.add("picked"); t.setAttribute("aria-checked", "true"); picked = o;
-        prompt.textContent = "You picked " + o.label + ". Any feedback?";
+        send.textContent = o.label.length <= 32 ? "Send “" + o.label + "”" : "Send to agent";
         ask.classList.add("show");
         if (!touch.matches) fb.focus(); // on a phone the keyboard would cover the options
       });

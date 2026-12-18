@@ -1,9 +1,9 @@
 Project Blenz
 =============
 
-A website on your own computer where Claude Code agents pitch sounds, art, models and lines,
-and you pick one. Your pick and feedback go back to the agent. It also lists every project
-your agents have worked in, with worktree sizes, ahead/behind counts, docs and assets.
+A website on your own computer where coding agents pitch sounds, art, models and lines,
+and you pick one. Your pick and feedback go back to the agent. Open the hub or pitch from a Git project to add it.
+Browse its docs, assets and worktrees, sorted by disk use or commits ahead of or behind upstream.
 
 Optional: the Blenz game skills, house rules your agents follow when making games.
   blenz-game-baseline   Fun first, plain American English, dialogue rules, how agents split
@@ -12,21 +12,29 @@ Optional: the Blenz game skills, house rules your agents follow when making game
   blenz-game-audio      Loudness targets, mixing, scare cues, measuring levels.
   blenz-game-assets     How new art and models are made, checked and approved.
 
-Install for Claude Code
------------------------
-Windows:        double-click install.cmd
-macOS, Linux:   open a terminal in this folder and run:  sh install.sh
+Install for local agents
+------------------------
+Windows: double-click install.cmd
+macOS, Linux: open a terminal in this folder and run sh install.sh
 
-The installer always installs project-blenz, then shows a checklist of the game skills.
-On Windows, move with the arrow keys, press Space to tick or untick, A for all, Enter to
-install. On macOS and Linux it asks: all four, none, or one by one. Skills you already have move to ~/.claude/skill-backups first. It then
-offers to add a few lines to ~/.claude/CLAUDE.md so Claude loads the skills every time.
-Restart Claude Code after.
+Choose Shared for Codex, Gemini CLI or OpenCode (~/.agents/skills), Claude Code
+(~/.claude/skills), or Both. Other Agent Skills clients can load a copy of each
+selected folder from skills/ in their own skills directory.
+
+Project Blenz is always included. On Windows, use the arrows and Space to pick game
+skills, A to toggle all and Enter to install. On macOS and Linux choose all, none or
+pick individually. Older copies move to skill-backups beside each skills directory.
+Only the Claude Code installation offers to add instructions to ~/.claude/CLAUDE.md.
+Restart your agent to load the skills.
+
+With piped input, the default target is Claude Code. For a different target use
+sh install.sh shared or powershell -File install.ps1 -Target shared. Use both
+in place of shared to install in both locations.
 
 Install for the Claude app (claude.ai or desktop)
 -------------------------------------------------
 Settings > Capabilities > Skills > upload the files in the claude-app folder you want.
-Project Blenz itself needs Claude Code, because it runs on your computer. The game skills
+Project Blenz itself needs a local agent with Python access, because it runs on your computer. The game skills
 work in the app on their own.
 
 Needs
@@ -37,5 +45,7 @@ Try it
 ------
 Ask your agent for something to choose between, like "Make two versions of the door sound."
 Project Blenz opens in your browser. To open it yourself, run this in a project folder:
-  python ~/.claude/skills/project-blenz/scripts/hub.py open
+  python "$HOME/.agents/skills/project-blenz/scripts/hub.py" open
+
+For Claude Code only, replace .agents with .claude. Use PowerShell on Windows.
 (On macOS and Linux, use python3.)

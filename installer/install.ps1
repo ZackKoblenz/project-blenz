@@ -1,13 +1,12 @@
-# Installs Project Blenz for Claude Code on Windows, plus any of the Blenz game skills you pick.
+# Installs Project Blenz on Windows, plus any of the Blenz game skills you pick.
 # Run install.cmd (double-click), or: powershell -ExecutionPolicy Bypass -File install.ps1
 # In a terminal you pick skills with the arrow keys and space. With piped input or an old console
 # it asks for numbers instead, so it also works from scripts.
+param([ValidateSet("claude", "shared", "both")][string]$Target)
 $ErrorActionPreference = "Stop"
 
 $src = Join-Path $PSScriptRoot "skills"
 $snippets = Join-Path $PSScriptRoot "snippets"
-$dest = Join-Path $HOME ".claude\skills"
-$backup = Join-Path $HOME (".claude\skill-backups\" + (Get-Date -Format "yyyy-MM-dd_HHmmss"))
 $skills = @(
     [pscustomobject]@{ Name = "project-blenz";       Hint = "pitch board and project hub, always installed"; On = $true; Locked = $true },
     [pscustomobject]@{ Name = "blenz-game-baseline"; Hint = "game rules: fun first, dialogue, agent teamwork"; On = $true; Locked = $false },
@@ -137,15 +136,15 @@ function Select-WithNumbers {
 }
 
 function Install-Skill($name) {
-    $target = Join-Path $dest $name
+    $skillPath = Join-Path $dest $name
     $note = ""
-    if (Test-Path $target) {
-        # Old copies go outside the skills folder, so Claude never loads two versions.
+    if (Test-Path $skillPath) {
+        # Old copies go outside the skills folder, so agents never load two versions.
         New-Item -ItemType Directory -Force $backup | Out-Null
-        Move-Item $target (Join-Path $backup $name)
+        Move-Item $skillPath (Join-Path $backup $name)
         $note = Paint $DIM "  old copy backed up"
     }
-    Copy-Item (Join-Path $src $name) $target -Recurse
+    Copy-Item (Join-Path $src $name) $skillPath -Recurse
     Stem ((Paint $ON $G.Done) + " " + $name + $note)
 }
 
@@ -155,40 +154,55 @@ $title = "Project Blenz"
 $fade = 221, 221, 220, 214, 214, 215, 215, 209, 209, 210, 210, 210, 210
 $banner = ""
 for ($i = 0; $i -lt $title.Length; $i++) { $banner += Paint ("1;38;5;" + $fade[$i]) $title[$i] }
-Say ("  " + (Paint $GOLD $G.Dot) + " " + $banner + (Paint $DIM "  installer for Claude Code"))
+Say ("  " + (Paint $GOLD $G.Dot) + " " + $banner + (Paint $DIM "  installer"))
 Say ""
 
+if (!$Target -and $interactive) {
+    do {
+        $choice = Ask "Install for [C]laude Code, [S]hared (Codex, Gemini CLI, OpenCode), or [B]oth?" "[C/s/b]"
+    } until ($choice -match '^(c|s|b)?$')
+    $Target = switch ($choice) { "s" { "shared" } "b" { "both" } default { "claude" } }
+}
+if (!$Target) { $Target = "claude" }
 if ($vt) { Select-WithKeys } else { Select-WithNumbers }
 
 Stem ""
-Node $G.Mid "Installing into $dest"
-New-Item -ItemType Directory -Force $dest | Out-Null
-$installed = @()
-foreach ($s in $skills | Where-Object { $_.On }) { Install-Skill $s.Name; $installed += $s.Name }
-if (Test-Path $backup) { Stem (Paint $DIM "Old copies are in $backup") }
+$installed = @($skills | Where-Object { $_.On } | ForEach-Object { $_.Name })
+$roots = switch ($Target) { "shared" { ".agents" } "both" { ".claude"; ".agents" } default { ".claude" } }
+foreach ($root in $roots) {
+    $dest = Join-Path $HOME "$root\skills"
+    $backup = Join-Path $HOME ("$root\skill-backups\" + (Get-Date -Format "yyyy-MM-dd_HHmmss_fff"))
+    Node $G.Mid "Installing into $dest"
+    New-Item -ItemType Directory -Force $dest | Out-Null
+    foreach ($name in $installed) { Install-Skill $name }
+    if (Test-Path $backup) { Stem (Paint $DIM "Old copies are in $backup") }
+}
 
-# Claude picks skills from short descriptions and often skips them for quick requests.
-# A few lines in CLAUDE.md make it load them every time.
-$claudeMd = Join-Path $HOME ".claude\CLAUDE.md"
-$current = if (Test-Path $claudeMd) { Get-Content $claudeMd -Raw } else { "" }
-# Game lines first, so they land right under an existing game heading.
-$missing = @(($installed[1..9] + "project-blenz") | Where-Object { $_ -and $current -notmatch [regex]::Escape($_) })
-Stem ""
-Node $G.Mid "CLAUDE.md"
-if ($missing.Count -eq 0) {
-    Stem (Paint $DIM "It already mentions every installed skill. Left it as it is.")
-} elseif ((Ask "Add a few lines so Claude loads these skills every time?" "[Y/n]") -match '^[nN]') {
-    Stem (Paint $DIM "Skipped. The lines to add are in the snippets folder.")
-} else {
-    $text = ""
-    foreach ($name in $missing) {
-        if ($name -ne "project-blenz" -and $current -notmatch "## Game work \(Blenz" -and $text -notmatch "## Game work \(Blenz") {
-            $text += Get-Content (Join-Path $snippets "game-heading.md") -Raw
+if ($Target -ne "shared") {
+    # Claude picks skills from short descriptions and often skips them for quick requests.
+    # A few lines in CLAUDE.md make it load them every time.
+    $claudeMd = Join-Path $HOME ".claude\CLAUDE.md"
+    $current = if (Test-Path $claudeMd) { Get-Content $claudeMd -Raw } else { "" }
+    # Game lines first, so they land right under an existing game heading.
+    $missing = @(($installed[1..9] + "project-blenz") | Where-Object { $_ -and $current -notmatch [regex]::Escape($_) })
+    Stem ""
+    Node $G.Mid "CLAUDE.md"
+    if ($missing.Count -eq 0) {
+        Stem (Paint $DIM "It already mentions every installed skill. Left it as it is.")
+    } elseif ((Ask "Add a few lines so Claude loads these skills every time?" "[Y/n]") -match '^[nN]') {
+        Stem (Paint $DIM "Skipped. The lines to add are in the snippets folder.")
+    } else {
+        $text = ""
+        foreach ($name in $missing) {
+            if ($name -ne "project-blenz" -and $current -notmatch "## Game work \(Blenz" -and $text -notmatch "## Game work \(Blenz") {
+                $text += Get-Content (Join-Path $snippets "game-heading.md") -Raw
+            }
+            $text += Get-Content (Join-Path $snippets "$name.md") -Raw
         }
-        $text += Get-Content (Join-Path $snippets "$name.md") -Raw
+        Add-Content -Path $claudeMd -Value $text -Encoding utf8
+        Stem ((Paint $ON $G.Done) + " Added lines for " + ($missing -join ", "))
     }
-    Add-Content -Path $claudeMd -Value $text -Encoding utf8
-    Stem ((Paint $ON $G.Done) + " Added lines for " + ($missing -join ", "))
+
 }
 
 if (-not ((Get-Command python -ErrorAction SilentlyContinue) -or (Get-Command py -ErrorAction SilentlyContinue))) {
@@ -198,4 +212,4 @@ if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
     Stem (Paint $WARN "$($G.Warn) git was not found. Project Blenz needs git: https://git-scm.com/downloads")
 }
 Stem ""
-Say ((Paint $DIM "$($G.End)  ") + (Paint $PICK "Done.") + " Restart Claude Code to load the skills.")
+Say ((Paint $DIM "$($G.End)  ") + (Paint $PICK "Done.") + " Restart your agent to load the skills.")

@@ -9,12 +9,15 @@ Project Blenz is one website on the owner's computer, shared by every agent on t
 
 - **The pitch board.** Agents pitch options; the owner plays or views each one, ticks one, types
   feedback and sends. The decision comes back to the agent that pitched.
-- **Every git project agents have worked in,** found from Claude Code's session history, with its
-  worktrees (size on disk, commits ahead of and behind the remote branch).
+- **Git projects and worktrees.** Opening the hub or pitching from a Git folder registers
+  that project for any agent. The hub also discovers projects from Claude Code history.
+  The Worktrees tab shows disk use and commits ahead of or behind each tracked upstream.
 - **Docs:** every `.md` and `.html` file, rendered in the page, newest copy across worktrees.
 - **Assets:** audio, video, images, models and text, by type and folder.
 
 It needs Python 3.8 or later and git. The script lives next to this file in `scripts/hub.py`.
+Resolve `scripts/hub.py` relative to this skill's directory, wherever the agent installed it.
+Replace `<helper>` below with that absolute script path. Keep the project as the working directory.
 Run it with `python`, or `python3` where `python` is not found (most macOS and Linux machines).
 
 ## Pitch, don't ask in chat
@@ -36,13 +39,14 @@ to pick in chat, and do not ask them to open files by hand.
 
    Each option needs a `file` or a `text`. `label`, `note` and `current` are optional.
 
-2. From the project folder (or worktree), run this as a **background** command. It blocks until
-   the owner sends:
-   `python ~/.claude/skills/project-blenz/scripts/hub.py pitch docs/pitches/door-latch.json`
-   It starts Project Blenz if it is not running, files the pitch under this project, opens the
-   browser on it, and prints the URL. Tell the owner the URL. Then wait for the background
-   command to finish; do not poll.
+2. From the project folder or worktree, run this command in the background and share its URL.
+   It starts the hub, opens the pitch in the browser and waits for a decision.
 
+   `python "<helper>" pitch docs/pitches/door-latch.json`
+
+   If your agent cannot keep a command running, add `--no-wait`. Save the returned JSON
+   `id` and share the `url`. Resume with `python "<helper>" wait <id>` when the owner responds.
+   Add `--no-open` for a terminal without a browser. Never assume a selection.
 3. When the owner sends, the command prints `DECISION {...}` with `approved` (the option and its
    file path), `rejected` and `feedback`, and exits. Act on it, for example copy the approved file
    over the shipped one, or run another round that uses the feedback (a new pitch, new id).
@@ -52,11 +56,11 @@ to pick in chat, and do not ask them to open files by hand.
 - Audio, video, images and `.glb`/`.gltf` models show in the page; other files get a link. Text
   options show the text. One pitch per decision; many pitches can wait at once.
 - Subagents pitch the same way, or list their candidates for the lead to pitch.
-- If a wait was lost, `python ~/.claude/skills/project-blenz/scripts/hub.py wait <id>` picks it up again. A decision already sent prints at
+- If a wait was lost, `python "<helper>" wait <id>` picks it up again. A decision already sent prints at
   once.
-- To show the owner a project's docs, assets or worktrees, run `python ~/.claude/skills/project-blenz/scripts/hub.py open` in the project
+- To show the owner a project's docs, assets or worktrees, run `python "<helper>" open` in the project
   folder. It opens Project Blenz on that project.
-- Project Blenz runs at `http://127.0.0.1:7777` and answers only on this computer. To use another
+- Project Blenz runs at `http://127.0.0.1:7777` and is local by default. To use another
   address, set `BLENZ_HUB_URL` or put `{"url": "..."}` in `~/.blenz/config.json`. State
   (pitches, decisions, size cache, `hub.log`) lives in `~/.blenz/hub/`, outside every project.
 - The page loads its fonts, Markdown renderer and 3D viewer from public CDNs. Offline, the page

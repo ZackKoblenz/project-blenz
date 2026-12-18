@@ -6,7 +6,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600..800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--ink:#11141c;--deck:#171b26;--tile:#212736;--hi:#2a3144;--rule:#2c3346;--paper:#ebe7dc;--mist:#9aa2b6;--gold:#ffc94a;--golddeep:#2f2818;--mint:#74d3bd;--coral:#ff8f7e;
+:root{color-scheme:dark;--ink:#11141c;--deck:#171b26;--tile:#212736;--hi:#2a3144;--rule:#2c3346;--paper:#ebe7dc;--mist:#aeb8cd;--gold:#ffc94a;--golddeep:#2f2818;--mint:#74d3bd;--coral:#ff8f7e;
   --display:"Bricolage Grotesque",system-ui,sans-serif;--body:"Atkinson Hyperlegible",system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:72px;scroll-behavior:smooth}
@@ -25,15 +25,33 @@ p{margin:0 0 12px;max-width:66ch}
 nav{position:sticky;top:0;z-index:5;background:rgba(17,20,28,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--rule)}
 nav .wrap{display:flex;align-items:center;gap:22px;min-height:60px;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:10px;font:800 20px var(--display);letter-spacing:-.02em;color:var(--paper);text-decoration:none;margin-right:auto}
-.lamp{width:14px;height:14px;border-radius:4px;background:var(--gold);box-shadow:0 0 0 3px rgba(255,201,74,.18),0 0 18px rgba(255,201,74,.55)}
+.brand .lamp{width:23px;height:24px;flex:none;background:var(--gold);clip-path:polygon(50% 0,100% 24%,50% 48%,0 24%,0 38%,50% 62%,100% 38%,100% 53%,50% 77%,0 53%,0 68%,50% 92%,100% 68%,100% 77%,50% 100%,0 77%,0 24%)}
+.demo .lamp{width:10px;height:10px;border-radius:50%;background:var(--gold)}
 nav a:not(.brand){color:var(--mist);text-decoration:none;padding:10px 0}
 nav a:not(.brand):hover{color:var(--paper)}
 nav a.back{color:var(--ink);background:var(--gold);border-radius:10px;padding:8px 14px;font-weight:700;order:-1;margin-right:8px}
 nav a.back:hover{color:var(--ink);filter:brightness(1.08)}
 nav a.back[hidden]{display:none}
 
-.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,4vw,56px);align-items:center;padding-block:clamp(40px,6vw,80px)}
-.hero h1{font-size:clamp(40px,4.6vw,88px);margin-bottom:20px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,4vw,56px);align-items:center;padding-block:clamp(40px,6vw,80px)}
+.hero h1{font-size:clamp(40px,5.4vw,92px);line-height:1;letter-spacing:-.05em;margin:15px 0 20px;text-wrap:balance}
+.hero h1 em{color:var(--gold);font-style:normal;display:block}
+.hero .lead{max-width:46ch}
+.eyebrow{color:var(--gold);font:700 14px var(--display);text-transform:uppercase;letter-spacing:.09em}
+.showcase{background:radial-gradient(ellipse at center,#39455e,var(--deck) 74%);padding:clamp(14px,2vw,26px);border:1px solid #3a4358;border-radius:18px}
+.showcase h3{display:flex;align-items:center;justify-content:space-between}
+.showcase h3 span{font:14px monospace;color:var(--mist);border:1px solid #556078;border-radius:5px;padding:3px 6px}
+.doors{display:flex;gap:6px}
+.doors model-viewer{display:block;flex:1;height:clamp(280px,32vw,500px);--poster-color:transparent}
+.doors model-viewer[hidden]{display:none}
+.doors model-viewer:not(:defined):not([hidden]){display:grid;place-items:center;color:var(--mist);text-align:center}
+.doors model-viewer:not(:defined)::before{content:"3D preview requires an internet connection."}
+.door-controls{display:flex;gap:8px}
+.door-controls button{background:var(--ink);color:var(--paper);border:1px solid #48536a;border-radius:10px;flex:1;min-height:46px;font-size:16px;cursor:pointer}
+.door-controls [aria-pressed=true]{background:var(--golddeep);color:var(--gold);border-color:var(--gold);font-weight:700}
+.showcase .small{text-align:center}
+#agent,#order{background:var(--ink);color:var(--paper);font:inherit;padding:6px 10px;border-radius:8px;border:1px solid var(--rule)}
+
 .cta{display:flex;gap:14px;flex-wrap:wrap;margin-top:26px}
 .btn{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:12px;font-weight:700;text-decoration:none;border:0;cursor:pointer}
 .btn.gold{background:var(--gold);color:var(--ink)}
@@ -79,11 +97,8 @@ textarea{width:100%;min-height:64px;background:var(--ink);border:1px solid var(-
 .feat p{color:var(--mist);margin:0}
 
 .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:start}
-.split3d{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,4vw,64px);align-items:center}
-.mopts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-model-viewer{display:block;width:100%;height:clamp(240px,26vw,420px);margin-top:10px;border-radius:10px;background:radial-gradient(circle at 50% 35%,#2f374d,var(--ink) 75%);--poster-color:transparent}
-.mresult{min-height:1.6em;margin:14px 0 0;color:var(--mint)}
-.wtx{background:var(--ink);border:1px solid var(--rule);border-radius:16px;padding:clamp(16px,2vw,24px)}
+.split3d{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,4vw,64px);align-items:center}
+.wtx{font-variant-numeric:tabular-nums;background:var(--ink);border:1px solid var(--rule);border-radius:16px;padding:clamp(16px,2vw,24px)}
 .wthead{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;margin-bottom:16px}
 .figs{display:flex;flex-wrap:wrap;gap:clamp(16px,3vw,36px)}
 .fig b{display:block;font:800 clamp(26px,2.4vw,38px)/1 var(--display);color:var(--paper)}
@@ -94,17 +109,18 @@ model-viewer{display:block;width:100%;height:clamp(240px,26vw,420px);margin-top:
 .wrow{padding:9px 4px;border-bottom:1px solid var(--rule);font-size:15px}
 .wrow .br{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
 .wrow .br small{font-weight:400;color:var(--mist);margin-left:6px}
-.sizebar{display:flex;align-items:center;gap:10px}
-.sizebar i{display:block;height:12px;border-radius:4px;background:var(--gold);flex:none}
-.sizebar span{color:var(--mist);font-size:14px;white-space:nowrap}
-.ab2{display:grid;grid-template-columns:minmax(0,1fr) 2px minmax(0,1fr);align-items:center;gap:0}
-.ab2 .l{display:flex;justify-content:flex-end;align-items:center;gap:8px}
-.ab2 .r{display:flex;align-items:center;gap:8px}
-.ab2 i{display:block;height:12px;border-radius:4px}
-.ab2 .l i{background:var(--coral)} .ab2 .r i{background:var(--mint)}
-.ab2 .axis{height:22px;background:var(--rule)}
-.ab2 em{font-style:normal;font-size:13px;white-space:nowrap;flex:none}
-.ab2 .l em{color:var(--coral);padding-right:4px} .ab2 .r em{color:var(--mint);padding-left:4px}
+.sizebar{display:flex;flex-direction:column-reverse;gap:5px;font-size:14px}
+.sizebar i{display:block;height:6px;border-radius:3px;background:#89ade9}
+.ab2{display:grid;grid-template-columns:minmax(0,1fr) 1px minmax(0,1fr);align-items:end}
+.ab2 .l,.ab2 .r{display:flex;flex-direction:column;min-height:26px;gap:4px;justify-content:flex-end}
+.ab2 .l{align-items:flex-end}
+.ab2 .l i{background:var(--coral)}
+.ab2 .r i{background:var(--mint)}
+.ab2 i{display:block;height:6px;border-radius:3px}
+.ab2 .axis{height:12px;transform:translateY(3px);background:var(--mist)}
+.ab2 em{font-style:normal;font-size:13px;line-height:1.2}
+.ab2 .l em{color:var(--coral);align-self:flex-start}
+.ab2 .r em{color:var(--mint);align-self:flex-end}
 .ab2 .none{grid-column:1/-1;text-align:center;color:var(--mist);font-size:13px}
 .wt{background:var(--deck);border:1px solid var(--rule);border-radius:16px;overflow:hidden}
 .wt .row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:14px;align-items:center;padding:12px 16px;border-top:1px solid var(--rule);font-size:15px}
@@ -141,38 +157,58 @@ footer .wrap{display:flex;gap:20px;flex-wrap:wrap;align-items:center;padding-blo
 
 @media(min-width:1700px){body{font-size:18px}.lead{font-size:21px}.feats{grid-template-columns:repeat(3,minmax(0,1fr))}.opt .nm{font-size:17px}.demo{padding:28px}}
 @media(max-width:900px){.hero,.split,.split3d{grid-template-columns:minmax(0,1fr)}.wtcols{display:none}.wrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.wrow .br{grid-column:1/-1}.skills{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:640px){.mopts,.opts,.steps,.feats,.skills{grid-template-columns:minmax(0,1fr)}nav a:not(.brand):not(.back){display:none}}
+@media(max-width:640px){
+  nav .wrap{gap:8px}
+  nav .brand{font-size:17px;gap:7px}
+  nav a.back{order:0;margin:0;font-size:14px;padding:9px 12px}
+  nav .back span{display:none}
+  .hero{padding-block:26px;gap:20px}
+  .hero h1{font-size:clamp(36px,9vw,46px);margin:9px 0 12px}
+  .hero .lead{font-size:16px;line-height:1.4}
+  .hero .cta{margin-top:16px;gap:10px}
+  .hero .cta .btn{padding:0 12px;font-size:15px}
+  .hero .dlnote{margin-bottom:0}
+  .doors model-viewer{height:240px}
+  .showcase .small{margin-bottom:0}
+  .door-controls button{font-size:14px;padding:4px;line-height:1.2}
+  .door-controls button:nth-child(2){flex:1.3}
+  .wrow{grid-template-columns:minmax(64px,1fr) minmax(146px,2fr);gap:8px}
+  .figs{display:grid;grid-template-columns:1fr 1fr;width:100%}
+  .demo{padding:14px}
+  .demo .bar{flex-wrap:wrap}
+  .pitch{padding-left:10px}
+  .opts,.steps,.feats,.skills{grid-template-columns:minmax(0,1fr)}
+  nav a:not(.brand):not(.back){display:none}
+}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
 </style></head><body>
 
 <nav><div class="wrap">
   <a class="brand" href="#top"><span class="lamp" aria-hidden="true"></span>Project Blenz</a>
-  <a class="back" href="/" hidden>Back to your projects</a>
+  <a class="back" href="/" hidden>Back<span> to your projects</span></a>
   <a href="#how">How it works</a><a href="#features">Features</a><a href="#start">Quick start</a><a href="#faq">FAQ</a>
 </div></nav>
 
 <header id="top" class="wrap hero">
   <div>
-    <h1>Stop picking sounds in a chat window.</h1>
-    <p class="lead">Project Blenz gives your AI agents a review room. They pitch sounds, art, models and lines to a website on your computer. You play them side by side, tick the one you want, and your pick and notes go straight back to the agent.</p>
-    <div class="cta"><a class="btn gold dl" href="project-blenz.zip">Download the installer</a><a class="btn line" href="#how">See how it works</a></div>
-    <p class="small dlnote">Free. For Claude Code on Windows, macOS and Linux.</p>
+    <div class="eyebrow">Project Blenz for coding agents</div>
+    <h1>Compare game assets <em>side by side.</em></h1>
+    <p class="lead">Spin models, play sounds, and review artwork in one local inbox. Send your pick and feedback straight back to your agent.</p>
+    <div class="cta"><a class="btn gold dl" href="project-blenz.zip">Download installer ↓</a><a class="btn line" href="#audio">Try audio</a></div>
+    <p class="small dlnote">Free for Windows, macOS and Linux. Works with Codex, Claude Code and compatible local agents.</p>
   </div>
-
-  <div class="demo" aria-label="Demo pitch board">
-    <div class="bar"><span class="lamp" aria-hidden="true"></span><b>Project Blenz</b><span>Try it: play, pick, send</span></div>
-    <div class="pitch">
-      <h3>Workshop door sound</h3>
-      <p class="q">The player opens this door a lot. Which latch should it use?</p>
-      <div class="opts" role="radiogroup" aria-label="Door sound options" id="opts"></div>
-      <div class="ask" id="ask" hidden>
-        <label for="fb" id="asklabel">Any feedback?</label>
-        <textarea id="fb" placeholder="Optional. The agent reads this with your pick."></textarea>
-        <button class="btn gold" id="send" type="button" style="margin-top:10px">Send to agent</button>
-      </div>
+  <div class="showcase" id="models">
+    <h3>Workshop door <span>3D</span></h3>
+    <div class="doors">
+      <model-viewer hidden data-model="plank" camera-controls camera-orbit="30deg 80deg auto" shadow-intensity="1" exposure="1.1" alt="Wooden plank door with a diagonal brace and a brass knob"></model-viewer>
+      <model-viewer data-model="banded" camera-controls camera-orbit="-30deg 80deg auto" shadow-intensity="1" exposure="1.1" alt="Wooden door with three riveted iron bands and a ring handle"></model-viewer>
     </div>
-    <div class="term" id="term" aria-live="polite"></div>
-    <p class="small">Demo. The sounds are made in your browser, and nothing is sent anywhere.</p>
+    <div class="door-controls" role="group" aria-label="Door preview">
+      <button data-door="plank" aria-pressed="false">A · Plank</button>
+      <button data-door="banded" aria-pressed="true">B · Ironbound</button>
+      <button data-door="both" aria-pressed="false">Compare</button>
+    </div>
+    <p class="small">Drag to turn a door. Pinch or scroll to zoom.</p>
   </div>
 </header>
 
@@ -191,29 +227,32 @@ footer .wrap{display:flex;gap:20px;flex-wrap:wrap;align-items:center;padding-blo
   <div class="feats">
     <div class="feat"><h3>A pitch board that plays everything</h3><p>Audio and video play in the page, one clip at a time, so A/B listening is easy. Images show full size, .glb and .gltf models spin in a 3D viewer, and text options show the text.</p></div>
     <div class="feat"><h3>"Keep what we have" is one click</h3><p>The asset you ship today sits next to the new candidates, marked current, so you never approve a change just because it is new.</p></div>
-    <div class="feat"><h3>An inbox with a lamp</h3><p>Every waiting pitch from every project, newest first. The lamp in the corner lights up when something needs you. Decided pitches fold into one line showing your pick.</p></div>
+    <div class="feat"><h3>One inbox across projects</h3><p>Waiting pitches come first. Expand any decision to see the original options and your notes.</p></div>
     <div class="feat"><h3>Docs you can read</h3><p>Every .md and .html file in the project, rendered in the page and sorted into folders. You see the newest copy of each doc across all worktrees, or tick a box to see one worktree.</p></div>
     <div class="feat"><h3>An asset browser</h3><p>Audio, video, images, models and text, in collapsible folders with search. Click a file to play or view it.</p></div>
-    <div class="feat"><h3>Every project, found for you</h3><p>Projects appear on their own from your Claude Code history. There is nothing to set up per project.</p></div>
+    <div class="feat"><h3>One hub for your agents</h3><p>Open the hub or pitch from a Git project to add it. Blenz also finds projects in Claude Code history.</p></div>
   </div>
 </div></section>
 
-<section id="models" class="band" style="background:var(--deck)"><div class="wrap split3d">
+<section id="audio" class="band" style="background:var(--deck)"><div class="wrap split3d">
   <div>
-    <h2>Spin the model before you approve it</h2>
-    <p class="lead">A screenshot hides the back of a model. On the pitch board, .glb and .gltf options load in a 3D viewer right in the tile. Drag to turn them, scroll to zoom, then tick the one you want.</p>
-    <p class="small">Try it: these two doors were built for this page. Pick one.</p>
+    <h2>Hear the difference</h2>
+    <p class="lead">Try the workshop latch with three different sounds. Play each clip, pick a favorite, then send a sample decision to see what your agent receives.</p>
   </div>
-  <div class="pitch mpitch">
-    <h3>Workshop door model</h3>
-    <p class="q">Which door goes in the workshop?</p>
-    <div class="mopts" role="radiogroup" aria-label="Door model options" id="mopts">
-      <div class="opt" role="radio" aria-checked="false" tabindex="0" data-id="plank"><span class="tick"></span><span class="nm">Plank door<span class="badge">current</span></span><span class="nt">Z-brace, brass knob</span>
-        <model-viewer data-model="plank" camera-controls auto-rotate rotation-per-second="18deg" camera-orbit="30deg 80deg auto" shadow-intensity="1" exposure="1.1" alt="Wooden plank door with a diagonal brace and a brass knob"></model-viewer></div>
-      <div class="opt" role="radio" aria-checked="false" tabindex="0" data-id="banded"><span class="tick"></span><span class="nm">Iron-banded door</span><span class="nt">Three bands, ring pull</span>
-        <model-viewer data-model="banded" camera-controls auto-rotate rotation-per-second="18deg" camera-orbit="-30deg 80deg auto" shadow-intensity="1" exposure="1.1" alt="Wooden door with three riveted iron bands and a ring handle"></model-viewer></div>
+  <div class="demo" aria-label="Demo pitch board">
+    <div class="bar"><span class="lamp" aria-hidden="true"></span><b>Project Blenz</b><span>Try it: play, pick, send</span></div>
+    <div class="pitch">
+      <h3>Workshop door sound</h3>
+      <p class="q">The player opens this door a lot. Which latch should it use?</p>
+      <div class="opts" role="radiogroup" aria-label="Door sound options" id="opts"></div>
+      <div class="ask" id="ask" hidden>
+        <label for="fb" id="asklabel">Any feedback?</label>
+        <textarea id="fb" placeholder="Optional. The agent reads this with your pick."></textarea>
+        <button class="btn gold" id="send" type="button" style="margin-top:10px">Send to agent</button>
+      </div>
     </div>
-    <p class="mresult" id="mresult" aria-live="polite"></p>
+    <div class="term" id="term" aria-live="polite"></div>
+    <p class="small">Demo. The sounds are made in your browser, and nothing is sent anywhere.</p>
   </div>
 </div></section>
 
@@ -230,6 +269,7 @@ footer .wrap{display:flex;gap:20px;flex-wrap:wrap;align-items:center;padding-blo
   <div class="wtx">
     <div class="wthead">
       <div class="figs" id="figs"></div>
+      <select id="order" aria-label="Sort example worktrees"><option value="mb">Largest first</option><option value="behind">Most behind</option><option value="ahead">Most ahead</option></select>
       <button class="btn line" type="button" id="regen">Show another example</button>
     </div>
     <div class="wtcols" aria-hidden="true"><span>Worktree</span><span>Size on disk</span><span>Behind origin, ahead of origin</span></div>
@@ -273,12 +313,13 @@ footer .wrap{display:flex;gap:20px;flex-wrap:wrap;align-items:center;padding-blo
   <h2>Quick start</h2>
   <ol>
     <li><a class="dl" href="project-blenz.zip" style="color:var(--ink);font-weight:700">Download the installer</a> and unzip it.</li>
-    <li>On Windows, double-click <b>install.cmd</b>. On macOS or Linux, run <b>sh install.sh</b> in that folder. Restart Claude Code.</li>
+    <li>On Windows, double-click <b>install.cmd</b>. On macOS or Linux, run <b>sh install.sh</b> in that folder. Choose Claude Code, shared Agent Skills, or both. Pick any game skills you want, then restart your agent.</li>
     <li>Ask your agent for something to choose between, like "Make two versions of the door sound," and pick one in the browser.</li>
   </ol>
-  <p style="margin-top:14px">The installer copies Project Blenz into ~/.claude/skills and asks which game skills you want. It moves any older copies to a backup folder and asks before it adds a few lines to your CLAUDE.md. Using the Claude app instead? The download also has a .skill file per skill to upload under Settings, Capabilities, Skills.</p>
-  <p style="margin-top:18px">To open Project Blenz yourself, run this in a project folder:</p>
-  <div class="code"><code id="cmd">python ~/.claude/skills/project-blenz/scripts/hub.py open</code><button type="button" id="copy">Copy</button></div>
+  <p style="margin-top:14px">For Codex, Gemini CLI or OpenCode, choose shared Agent Skills. Claude Code has its own install folder.</p>
+  <p style="margin-top:18px">To open the hub from a project folder, choose your installation and copy the command. Use PowerShell on Windows or python3 on macOS and Linux.</p>
+  <label>Installation <select id="agent"><option value=".agents">Shared Agent Skills</option><option value=".claude">Claude Code</option></select></label>
+  <div class="code"><code id="cmd">python "$HOME/.agents/skills/project-blenz/scripts/hub.py" open</code><button type="button" id="copy">Copy</button></div>
 </div></section>
 
 <section id="faq" class="band"><div class="wrap" style="max-width:900px;margin-left:max(5vw,16px)">
@@ -286,12 +327,12 @@ footer .wrap{display:flex;gap:20px;flex-wrap:wrap;align-items:center;padding-blo
   <details><summary>Do I need a server?</summary><p>No. It runs on your own computer and starts when an agent first pitches.</p></details>
   <details><summary>Does it work with my engine?</summary><p>Yes. It works with files, not engines, so Godot, Unity, Unreal and web games all work.</p></details>
   <details><summary>Does it send my files anywhere?</summary><p>No. The page loads its fonts, Markdown renderer and 3D viewer from public CDNs, so those need internet. Your project files are read from your disk and served only to your own browser.</p></details>
-  <details><summary>Which agents does it work with?</summary><p>It is built for Claude Code. Projects are found from Claude Code's session history, and the skills tell Claude Code agents when and how to pitch.</p></details>
-  <details><summary>What does the installer change on my computer?</summary><p>It copies the project-blenz skill folder, plus any game skills you pick, into ~/.claude/skills. If you already have them, your old copies move to ~/.claude/skill-backups first. It asks before adding a few lines to ~/.claude/CLAUDE.md that tell Claude when to load each skill. Nothing else.</p></details>
+  <details><summary>Which agents does it work with?</summary><p>Claude Code, Codex and other local agents that read Agent Skills and can run Python. Agents with a different skill directory can use the same folders from the ZIP. A chat-only client cannot run the local hub.</p></details>
+  <details><summary>What does the installer change on my computer?</summary><p>It installs your choices in ~/.agents/skills, ~/.claude/skills or both. Older copies move to a dated skill-backups folder beside skills. Only Claude Code offers to add instructions to CLAUDE.md.</p></details>
   <details><summary>Can my whole team use one board?</summary><p>Not yet. Each person runs their own copy today.</p></details>
 </div></section>
 
-<footer><div class="wrap"><span class="brand" style="font-size:17px;margin-right:auto"><span class="lamp" aria-hidden="true"></span>Project Blenz</span><span>A skill for Claude Code.</span></div></footer>
+<footer><div class="wrap"><span class="brand" style="font-size:17px;margin-right:auto"><span class="lamp" aria-hidden="true"></span>Project Blenz</span><span>Local review for coding agents.</span></div></footer>
 
 <script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@4.0.0/dist/model-viewer.min.js"></script>
 <script>
@@ -304,13 +345,13 @@ footer .wrap{display:flex;gap:20px;flex-wrap:wrap;align-items:center;padding-blo
     for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
     mv.setAttribute("src", URL.createObjectURL(new Blob([bytes], { type: "model/gltf-binary" })));
   }
-  const mopts = document.getElementById("mopts");
-  const mpick = t => {
-    mopts.querySelectorAll(".opt").forEach(o => o.setAttribute("aria-checked", String(o === t)));
-    document.getElementById("mresult").textContent = "Picked " + t.querySelector(".nm").firstChild.textContent + ". In Project Blenz, Send would hand this to the agent.";
+  const controls = document.querySelectorAll("[data-door]");
+  for (const button of controls) button.onclick = () => {
+    for (const b of controls) b.setAttribute("aria-pressed", String(b === button));
+    for (const mv of document.querySelectorAll("[data-model]")) {
+      mv.hidden = button.dataset.door !== "both" && mv.dataset.model !== button.dataset.door;
+    }
   };
-  mopts.addEventListener("click", e => { const t = e.target.closest(".opt"); if (t && !e.target.closest("model-viewer")) mpick(t); });
-  mopts.addEventListener("keydown", e => { const t = e.target.closest(".opt"); if (t && e.target === t && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); mpick(t); } });
 }
 {
   // Generated example projects for the worktree section. Nothing here is real data.
@@ -330,8 +371,10 @@ footer .wrap{display:flex;gap:20px;flex-wrap:wrap;align-items:center;padding-blo
     }
     return rows;
   }
+  const order = document.getElementById("order");
+  let rows = make();
   function draw() {
-    const rows = make();
+    rows.sort((a,b) => (b[order.value] ?? -1) - (a[order.value] ?? -1));
     const maxMb = Math.max(...rows.map(r => r.mb)), maxC = Math.max(1, ...rows.flatMap(r => [r.ahead || 0, r.behind || 0]));
     const total = rows.reduce((s, r) => s + r.mb, 0);
     const stale = rows.filter(r => r.behind != null).sort((a, b) => b.behind - a.behind)[0];
@@ -343,23 +386,28 @@ footer .wrap{display:flex;gap:20px;flex-wrap:wrap;align-items:center;padding-blo
       `<div class="fig${stale.behind > 50 ? " warn" : ""}"><b>${stale.behind}</b><span>behind on ${esc(stale.br)}</span></div>`;
     document.getElementById("wtrows").innerHTML = rows.map(r => {
       const ab = r.ahead == null ? `<span class="none">No remote branch</span>` :
-        `<span class="l">${r.behind ? `<em>${r.behind} behind</em>` : ""}<i style="width:${r.behind / maxC * 62}%"></i></span><span class="axis"></span>` +
-        `<span class="r"><i style="width:${r.ahead / maxC * 62}%"></i>${r.ahead ? `<em>${r.ahead} ahead</em>` : ""}</span>`;
+        !r.ahead && !r.behind ? `<span class="none">In sync</span>` :
+        `<span class="l">${r.behind ? `<em>${r.behind} behind</em>` : ""}<i style="width:${r.behind / maxC * 100}%"></i></span><span class="axis"></span>` +
+        `<span class="r">${r.ahead ? `<em>${r.ahead} ahead</em>` : ""}<i style="width:${r.ahead / maxC * 100}%"></i></span>`;
       return `<div class="wrow"><span class="br">${r.main ? "★ " : ""}${esc(r.br)}${r.main ? "<small>main checkout</small>" : ""}</span>` +
-        `<span class="sizebar"><i style="width:${Math.max(4, r.mb / maxMb * 70)}%"></i><span>${gb(r.mb)}</span></span>` +
+        `<span class="sizebar"><i style="width:${r.mb / maxMb * 100}%"></i><span>${gb(r.mb)}</span></span>` +
         `<span class="ab2">${ab}</span></div>`;
     }).join("");
   }
-  document.getElementById("regen").addEventListener("click", draw);
+  order.onchange = draw;
+  document.getElementById("regen").onclick = () => { rows = make(); draw(); };
   draw();
 }
 {
   // Served by Project Blenz at /about: show the way back to the hub.
   if (location.pathname === "/about") {
     document.querySelector("nav a.back").hidden = false;
-    // Opened from Project Blenz, so the skills are already here: no download needed.
-    for (const a of document.querySelectorAll("a.dl")) { a.removeAttribute("href"); a.textContent = "Installed on this computer"; a.style.cursor = "default"; }
-    document.querySelector(".dlnote").textContent = "You opened this page from Project Blenz, so the skills are already installed.";
+    const action = document.querySelector(".cta .dl");
+    action.href = "/";
+    action.textContent = "Open inbox";
+    const install = document.querySelector("#start .dl").closest("li");
+    install.innerHTML = '<a href="https://github.com/ZackKoblenz/project-blenz/releases/latest" style="color:inherit">Get the latest installer</a> to add another agent.';
+    document.querySelector(".dlnote").remove();
   }
   const OPTS = [
     { id: "rattle", name: "Current rattle", note: "1.7 s", current: true, file: "door_rattle.ogg", len: 1.7, hits: [0, .18, .33, .52, .7, .95, 1.2, 1.45] },
@@ -427,6 +475,10 @@ Pitched door-latch at http://127.0.0.1:7777/#/pitch/door-latch
     ask.hidden = true;
   });
 
+  $("agent").onchange = () => {
+    $("cmd").textContent = 'python "$HOME/' + $("agent").value + '/skills/project-blenz/scripts/hub.py" open';
+    $("copy").textContent = "Copy";
+  };
   $("copy").addEventListener("click", async e => {
     try { await navigator.clipboard.writeText($("cmd").textContent); e.target.textContent = "Copied"; }
     catch (err) { e.target.textContent = "Select and copy"; }

@@ -6,10 +6,10 @@ description: House style and rules for game work. Load it BEFORE writing any gam
 # Game baseline
 
 These are the owner's standing preferences, learned across real projects. Treat them as the
-default for every game. A project's own CLAUDE.md, design doc or the owner's direct words win
+default for every game. A project's own instructions (AGENTS.md, CLAUDE.md or equivalent), design doc or the owner's direct words win
 over this file when they disagree.
 
-When you start a new game, copy the parts that apply into the project's CLAUDE.md (or point to
+When you start a new game, copy the parts that apply into the project's agent instructions (or point to
 this skill from it) and create a canon doc for the story (see "Canon doc" below). When you brief
 a subagent, paste the sections it needs; subagents do not inherit this skill.
 

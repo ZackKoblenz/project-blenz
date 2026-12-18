@@ -6,7 +6,7 @@ description: House rules for game UI and presentation - HUD layout, interaction 
 # Game UI
 
 The owner's standing UI preferences, learned on a shipped game. Treat them as defaults; a
-project's own CLAUDE.md or the owner's direct words win. Pair with the `blenz-game-baseline` skill
+project's own instructions (AGENTS.md, CLAUDE.md or equivalent) or the owner's direct words win. Pair with the `blenz-game-baseline` skill
 (writing, American English, verification). Each rule says why, so you can judge cases it doesn't
 name.
 

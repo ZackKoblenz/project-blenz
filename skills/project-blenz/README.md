@@ -1,27 +1,29 @@
 # project-blenz
 
-A Claude Code skill that runs Project Blenz: a website on your own computer where agents pitch
-options (sounds, images, models, video, text) and you pick one. Your pick and feedback go back to
-the agent. The same page lists every project agents have worked in, with worktree sizes and
-ahead/behind counts, every doc rendered, and every asset by type and folder.
+A local review board for sounds, images, models, video and text. Agents receive your pick
+and feedback. The hub includes docs, assets, and a sortable Worktrees tab.
 
 ## Install
 
-Run the installer from the Project Blenz download, or copy this folder to
-`~/.claude/skills/project-blenz/` and restart Claude Code.
+Choose Shared for Codex, Gemini CLI or OpenCode (`~/.agents/skills/project-blenz/`),
+Claude Code (`~/.claude/skills/project-blenz/`), or both. Restart your agent.
+For other Agent Skills clients, copy this folder to their skills directory.
+The hub needs local Python and Git access.
 
-## Make it load every time
+Run `python "<path-to-this-skill>/scripts/hub.py" open` from a Git folder to register it.
+A pitch also registers its project. Claude Code history is discovered automatically.
+All clients share the same local hub and decisions. See [SKILL.md](SKILL.md) for the pitch
+format and the `--no-wait` option for short-lived commands.
 
-Claude often skips skills for quick requests. Add this to `~/.claude/CLAUDE.md`:
+## Optional instructions
 
-```markdown
-## Project Blenz
+If your agent misses the skill, add this to its instruction file (such as `AGENTS.md` or `CLAUDE.md`).
 
-Whenever the owner must choose between options (old vs new asset, variants, rewrites, drafts),
-call the Skill tool with `project-blenz` first and pitch the options on Project Blenz, not in chat.
-```
+> When the owner chooses between alternatives, use the project-blenz skill to pitch them.
 
 ## Open it from other devices
+
+The commands below assume Claude Code. For a shared install, replace `.claude` with `.agents`.
 
 Project Blenz answers only on this computer until you turn on remote access. Either way, other
 devices sign in with a password; this computer never needs it.
@@ -29,8 +31,8 @@ devices sign in with a password; this computer never needs it.
 ### Through Tailscale (recommended)
 
 ```
-python ~/.claude/skills/project-blenz/scripts/hub.py password        # set the sign-in password
-python ~/.claude/skills/project-blenz/scripts/hub.py tailscale on    # share it on your tailnet
+python "$HOME/.claude/skills/project-blenz/scripts/hub.py" password        # set the sign-in password
+python "$HOME/.claude/skills/project-blenz/scripts/hub.py" tailscale on    # share it on your tailnet
 ```
 
 This runs `tailscale serve`, so only devices signed in to your tailnet can reach it, over
@@ -41,8 +43,8 @@ Tailscale's encrypted connection, at `http://<computer-name>/`. No firewall chan
 
 
 ```
-python ~/.claude/skills/project-blenz/scripts/hub.py password   # set the sign-in password
-python ~/.claude/skills/project-blenz/scripts/hub.py lan on      # restart it on your network
+python "$HOME/.claude/skills/project-blenz/scripts/hub.py" password   # set the sign-in password
+python "$HOME/.claude/skills/project-blenz/scripts/hub.py" lan on      # restart it on your network
 ```
 
 `lan on` prints the addresses to open, such as `http://192.168.0.20:7777`. Other devices sign in

@@ -1,11 +1,15 @@
 # blenz-game-audio
 
-A Claude skill with house rules for game audio: how new sounds are picked and approved, loudness
+An Agent Skill with house rules for game audio: how new sounds are picked and approved, loudness
 targets, bus compressor and limiter, measuring levels, sparse scare cues, music mood, playback
 hygiene and Godot audio traps. It pairs with the `blenz-game-baseline` skill. It does not cover audio
 settings menus.
 
 ## Install
+
+**Codex, Gemini CLI and OpenCode:** Choose Shared in the installer or copy this folder
+to `~/.agents/skills/blenz-game-audio/`. Restart the agent. For automatic loading, use
+the equivalent instructions below in your agent's project instruction file, referring to skills by name.
 
 **Claude Code:** unzip `blenz-game-audio.skill` (a zip file) into `~/.claude/skills/`, so you end up with
 `~/.claude/skills/blenz-game-audio/SKILL.md`. Restart Claude Code.

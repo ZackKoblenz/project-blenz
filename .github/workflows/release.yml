@@ -33,11 +33,20 @@ jobs:
           set -e
           home=$(mktemp -d) && mkdir -p "$home/.claude"
           cd "$(mktemp -d)" && unzip -q "$GITHUB_WORKSPACE/dist/site/project-blenz.zip"
-          printf 'a\ny\n' | HOME="$home" sh project-blenz/install.sh
+          printf 'a\ny\n' | HOME="$home" sh project-blenz/install.sh both
           for s in project-blenz blenz-game-baseline blenz-game-ui blenz-game-audio blenz-game-assets; do
             test -f "$home/.claude/skills/$s/SKILL.md"
+            cmp "$home/.claude/skills/$s/SKILL.md" "$home/.agents/skills/$s/SKILL.md"
             grep -q "$s" "$home/.claude/CLAUDE.md"
           done
+          shared=$(mktemp -d)
+          printf 'n\n' | HOME="$shared" sh project-blenz/install.sh shared
+          test ! -e "$shared/.claude"
+          test ! -e "$shared/.agents/skills/blenz-game-ui"
+          export HOME="$shared"
+          printf '%s\n' '{"title":"Demo","options":[{"text":"Hello"}]}' > pitch.json
+          python "$shared/.agents/skills/project-blenz/scripts/hub.py" pitch pitch.json --no-open --no-wait > result.json
+          python -c 'import json; r = json.load(open("result.json")); assert r["url"].endswith("/#/pitch/" + r["id"])'
           python -m py_compile "$home/.claude/skills/project-blenz/scripts/hub.py"
       - name: Publish the release
         if: github.ref_type == 'tag'

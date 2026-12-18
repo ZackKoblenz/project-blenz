@@ -1,15 +1,14 @@
 #!/usr/bin/env python3
 """Project Blenz: one local website for every project agents work on.
 
-It lists every git project a Claude Code session has run in (worktrees with size and commits
-ahead/behind their remote), each project's docs (.md and .html, viewable in the page), its assets
-(audio, video, image, model, text), and the pitch board, where the owner plays candidates, ticks
-one, adds feedback and sends it back to the agent that pitched.
+It lists projects opened or pitched by any local agent and projects from Claude Code history.
+Review worktree sizes, commits ahead of or behind upstream, docs and assets. The pitch board
+returns each decision and its feedback to the agent that submitted the options.
 
 Usage (Python 3.8+, standard library only; git on PATH):
-  python hub.py pitch PITCH.json [--project DIR] [--no-open]  pitch, wait for the owner, print decision
+  python hub.py pitch PITCH.json [--project DIR] [--no-open] [--no-wait]  submit options and print the decision by default
   python hub.py wait PITCH_ID                                 wait again for a pitch already sent
-  python hub.py open [--project DIR]                          open Project Blenz in the browser
+  python hub.py open [--project DIR] [--no-open]              register a project and print its URL
   python hub.py serve                                         run the hub (pitch/open start it for you)
   python hub.py password                                      set the password for other devices
   python hub.py lan on|off                                    let other devices on your network sign in
@@ -885,7 +884,10 @@ def main():
     ap.add_argument("target", nargs="?", help="pitch file (pitch), pitch id (wait) or on/off (lan, tailscale)")
     ap.add_argument("--project", help="project folder (default: current folder)")
     ap.add_argument("--no-open", action="store_true", help="do not open the browser")
+    ap.add_argument("--no-wait", action="store_true", help="submit a pitch and return its ID and URL immediately")
     a = ap.parse_args()
+    if a.no_wait and a.command != "pitch":
+        ap.error("--no-wait only applies to pitch")
     if a.command == "serve":
         return serve()
     if a.command == "password":
@@ -940,7 +942,8 @@ def main():
             target = "#/p/" + api("POST", "/api/projects", {"path": project})["id"]
         except SystemExit:
             target = ""
-        webbrowser.open(hub_url() + "/" + target)
+        if not a.no_open:
+            webbrowser.open(hub_url() + "/" + target)
         print(hub_url() + "/" + target)
         return
     if not a.target:
@@ -957,9 +960,14 @@ def main():
         pitch["project_path"] = project
         pitch_id = api("POST", "/api/pitches", pitch)["id"]
         url = "%s/#/pitch/%s" % (hub_url(), pitch_id)
-        print("Pitched %s at %s - waiting for the owner" % (pitch_id, url), flush=True)
+        if a.no_wait:
+            print(json.dumps({"id": pitch_id, "url": url}), flush=True)
+        else:
+            print("Pitched %s at %s - waiting for the owner" % (pitch_id, url), flush=True)
         if not a.no_open:
             webbrowser.open(url)
+        if a.no_wait:
+            return
         wait(pitch_id)
     else:
         print("Waiting on %s at %s/#/pitch/%s" % (a.target, hub_url(), a.target), flush=True)

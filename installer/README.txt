@@ -17,8 +17,9 @@ Install for Claude Code
 Windows:        double-click install.cmd
 macOS, Linux:   open a terminal in this folder and run:  sh install.sh
 
-The installer always installs project-blenz, then asks which game skills you want: all four,
-none, or one by one. Skills you already have move to ~/.claude/skill-backups first. It then
+The installer always installs project-blenz, then shows a checklist of the game skills.
+On Windows, move with the arrow keys, press Space to tick or untick, A for all, Enter to
+install. On macOS and Linux it asks: all four, none, or one by one. Skills you already have move to ~/.claude/skill-backups first. It then
 offers to add a few lines to ~/.claude/CLAUDE.md so Claude loads the skills every time.
 Restart Claude Code after.
 

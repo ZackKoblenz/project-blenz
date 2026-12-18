@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Project Blenz</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,500..800&display=swap" rel="stylesheet">
+<style>
+/* Project Blenz: a review room. Deep slate walls, warm paper text, and one marigold tally lamp
+   that means "this needs you" or "this one is picked". Everything else stays quiet. */
+:root {
+  --ink:#11141c; --deck:#171b26; --tile:#212736; --tile-hi:#2a3144; --rule:#2c3346;
+  --paper:#ebe7dc; --mist:#9aa2b6; --marigold:#ffc94a; --marigold-deep:#2f2818;
+  --mint:#74d3bd; --coral:#ff8f7e;
+  --display:"Bricolage Grotesque", system-ui, sans-serif;
+  --body:"Atkinson Hyperlegible", system-ui, sans-serif;
+}
+* { box-sizing:border-box; }
+html, body { height:100%; }
+body { margin:0; font:15px/1.5 var(--body); background:var(--ink); color:var(--paper);
+  display:grid; grid-template-columns:256px 1fr; overflow:hidden; }
+a { color:inherit; text-decoration:none; }
+button, input, select, textarea { font:inherit; color:inherit; }
+:focus-visible { outline:2px solid var(--marigold); outline-offset:2px; }
+::selection { background:var(--marigold); color:var(--ink); }
+
+/* ---- sidebar */
+nav { background:var(--deck); border-right:1px solid var(--rule); overflow:auto; padding:22px 12px; }
+.brand { display:flex; align-items:center; gap:11px; padding:0 10px 22px; font:700 21px/1 var(--display); letter-spacing:-.02em; }
+.lamp { width:14px; height:14px; border-radius:4px; background:#5a5238; flex:none; transition:background .3s, box-shadow .3s; }
+body.waiting .lamp { background:var(--marigold); box-shadow:0 0 0 3px rgba(255,201,74,.18), 0 0 18px rgba(255,201,74,.55); }
+.navitem { display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:10px; margin-bottom:2px; color:var(--mist); }
+.navitem:hover { background:var(--tile); color:var(--paper); }
+.navitem.on { background:var(--tile-hi); color:var(--paper); }
+.navitem .nm { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:700; }
+.navitem small { display:block; font-weight:400; color:var(--mist); font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.count { background:var(--marigold); color:var(--ink); font-weight:700; font-size:12px; border-radius:20px; padding:0 8px; line-height:20px; }
+.count:empty { display:none; }
+.aboutlink { display:block; margin:26px 10px 0; padding-top:14px; border-top:1px solid var(--rule); color:var(--mist); font-size:13px; text-decoration:underline; text-underline-offset:3px; }
+.aboutlink:hover { color:var(--marigold); }
+.navhead { color:var(--mist); font-size:13px; margin:22px 10px 8px; }
+
+/* ---- project header */
+#app { display:flex; flex-direction:column; min-width:0; height:100vh; }
+.top { padding:26px 32px 0; border-bottom:1px solid var(--rule); }
+.top h1 { margin:0; font:800 34px/1.05 var(--display); letter-spacing:-.025em; }
+.top .path { color:var(--mist); font-size:13px; margin-top:4px; word-break:break-all; }
+.wt-row { display:flex; align-items:center; gap:12px; margin:16px 0 0; flex-wrap:wrap; color:var(--mist); font-size:14px; }
+select, input[type=search] { background:var(--ink); border:1px solid var(--rule); border-radius:10px; padding:7px 10px; }
+select { max-width:min(560px, 100%); cursor:pointer; }
+input[type=search] { width:100%; }
+input[type=search]::placeholder { color:var(--mist); }
+.wt-info { display:flex; gap:14px; flex-wrap:wrap; }
+.up { color:var(--mint); } .down { color:var(--coral); }
+.tabs { display:flex; gap:24px; margin-top:18px; }
+.tabs a { padding:0 0 12px; border-bottom:3px solid transparent; color:var(--mist); font:600 16px var(--display); }
+.tabs a:hover { color:var(--paper); }
+.tabs a.on { color:var(--paper); border-color:var(--marigold); }
+
+.body { flex:1; min-height:0; display:flex; }
+.scroll { overflow:auto; }
+.board { flex:1; min-width:0; padding:22px 32px 80px; }
+.board > * { max-width:1080px; }
+.chips { display:flex; gap:8px; flex-wrap:wrap; }
+.chip { border:1px solid var(--rule); background:transparent; color:var(--mist); border-radius:20px; padding:4px 13px; cursor:pointer; font-size:14px; }
+.chip:hover { color:var(--paper); border-color:var(--mist); }
+.chip.on { background:var(--paper); border-color:var(--paper); color:var(--ink); font-weight:700; }
+.chip b { font-weight:400; opacity:.65; margin-left:5px; }
+h2 { font:700 18px var(--display); margin:34px 0 14px; letter-spacing:-.01em; }
+.empty, .more { color:var(--mist); }
+.more { font-size:13px; padding:10px; }
+
+/* ---- pitches: a waiting pitch carries the lamp's color on its edge */
+.section-head { display:flex; align-items:center; gap:16px; margin:34px 0 14px; }
+.section-head h2 { margin:0; }
+.section-head select { font-size:14px; padding:5px 8px; }
+.pitch { border-left:3px solid var(--marigold); padding:2px 0 4px 22px; margin-bottom:34px; }
+.pitch.done { border-left-color:var(--rule); margin-bottom:8px; padding-left:0; border-left:0; }
+.pitch.done > h3 { display:none; }
+.pitch.done > .q { margin-top:12px; }
+.pitch.done > .opts, .pitch.done > .q, .pitch.done > .verdict { margin-left:18px; }
+.pitch.done:not(.collapsed) { margin-bottom:26px; }
+.pitch.collapsed > :not(.mini) { display:none; }
+.mini { display:flex; align-items:center; gap:12px; width:100%; text-align:left; background:var(--deck); border:1px solid var(--rule);
+  border-radius:12px; padding:8px 14px 8px 8px; cursor:pointer; min-height:48px; }
+.mini:hover { background:var(--tile); }
+.mini-thumb { width:32px; height:32px; border-radius:6px; object-fit:cover; flex:none; background:var(--ink); }
+.mini-pick { flex:none; max-width:40%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:700; font-size:13px;
+  color:var(--marigold); background:var(--marigold-deep); border:1px solid rgba(255,201,74,.45); border-radius:8px; padding:3px 9px 3px 7px; }
+.mini-pick::before { content:"\2713"; margin-right:6px; }
+.mini:not(:has(.mini-thumb)) { padding-left:10px; }
+.mini-title { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:600 15px var(--display); color:var(--paper); }
+.mini .ptag { margin:0; flex:none; }
+.mini-date { flex:none; color:var(--mist); font-size:13px; }
+.chev { flex:none; width:8px; height:8px; border-right:2px solid var(--mist); border-bottom:2px solid var(--mist); transform:rotate(45deg); margin:0 4px 4px; transition:transform .15s; }
+.mini[aria-expanded="true"] .chev { transform:rotate(-135deg); margin-bottom:-4px; }
+.pitch.hide { display:none; }
+.pitch.flash h3 { text-decoration:underline var(--marigold) 3px; text-underline-offset:6px; }
+.pitch h3 { margin:0; font:700 23px/1.2 var(--display); letter-spacing:-.015em; }
+.ptag { font:400 13px var(--body); color:var(--mist); margin-left:10px; }
+.q { color:var(--mist); margin:4px 0 16px; max-width:70ch; }
+.opts { display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:14px; }
+.opt { position:relative; border:2px solid transparent; border-radius:14px; padding:14px; cursor:pointer; background:var(--tile); }
+.opt:hover { background:var(--tile-hi); }
+.opt.picked { border-color:var(--marigold); background:var(--marigold-deep); box-shadow:0 0 28px rgba(255,201,74,.16); animation:pick .18s ease-out; }
+@keyframes pick { from { transform:scale(.985); } to { transform:none; } }
+.tick { position:absolute; top:12px; right:12px; width:24px; height:24px; border-radius:7px; border:2px solid var(--rule);
+  display:grid; place-items:center; font-weight:700; color:var(--ink); font-size:14px; }
+.opt.picked .tick { background:var(--marigold); border-color:var(--marigold); }
+.opt.picked .tick::after { content:"\2713"; }
+.label { font-weight:700; padding-right:32px; }
+.note { color:var(--mist); font-size:13px; margin-top:2px; }
+.badge { font-size:12px; font-weight:400; color:var(--mist); border:1px solid var(--rule); border-radius:6px; padding:0 6px; margin-left:8px; }
+.media { margin-top:12px; }
+.media audio, .media video { width:100%; display:block; border-radius:10px; }
+.media audio { height:40px; color-scheme:dark; }
+.media img { max-width:100%; max-height:340px; border-radius:10px; display:block; background:var(--ink); }
+.media model-viewer { width:100%; height:250px; background:radial-gradient(circle at 50% 40%, #2f374d, var(--ink)); border-radius:10px; }
+.media blockquote { margin:0; padding:2px 0 2px 14px; border-left:3px solid var(--rule); white-space:pre-wrap; font-size:16px; }
+.media pre { margin:0; max-height:300px; overflow:auto; font-size:13px; background:var(--ink); padding:10px; border-radius:10px; white-space:pre-wrap; }
+.media a.file { color:var(--marigold); text-decoration:underline; text-underline-offset:3px; }
+.ask { margin-top:16px; display:none; max-width:640px; } .ask.show { display:block; }
+.ask p { margin:0 0 8px; font-weight:700; }
+textarea { width:100%; min-height:76px; background:var(--ink); border:1px solid var(--rule); border-radius:10px; padding:10px; resize:vertical; }
+.send { margin-top:10px; background:var(--marigold); color:var(--ink); border:0; border-radius:10px; padding:9px 22px; font-weight:700; cursor:pointer; }
+.send:hover { filter:brightness(1.07); }
+.send:disabled { opacity:.5; cursor:default; }
+.done .opt { cursor:default; } .done .opt:not(.picked) { opacity:.45; }
+.done .opts { grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); }
+.verdict { margin-top:14px; max-width:70ch; }
+.verdict strong { color:var(--marigold); }
+.verdict q { display:block; color:var(--mist); margin-top:2px; }
+
+/* ---- side panels */
+.docs-list { width:348px; flex:none; background:var(--deck); display:flex; flex-direction:column; min-height:0; }
+.docs-list { border-right:1px solid var(--rule); width:330px; }
+.panel-head { padding:20px 16px 12px; display:grid; gap:10px; }
+.panel-head h4 { margin:0; font:700 17px var(--display); }
+.panel-head .chips { gap:6px; } .panel-head .chip { font-size:13px; padding:3px 10px; }
+.flist { flex:1; overflow:auto; padding:0 8px 24px; border-top:1px solid var(--rule); padding-top:8px; }
+.fitem { display:block; padding:7px 10px; border-radius:8px; cursor:pointer; }
+.fitem:hover { background:var(--tile); } .fitem.on { background:var(--tile-hi); box-shadow:inset 3px 0 var(--marigold); }
+.fitem .fn { word-break:break-all; }
+.fitem .fd { color:var(--mist); font-size:12px; display:flex; justify-content:space-between; gap:10px; }
+.fitem .fd span:first-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.fitem .fd span + span { flex:none; white-space:nowrap; }
+.only { display:flex; align-items:center; gap:8px; color:var(--mist); font-size:14px; cursor:pointer; }
+.only input { accent-color:var(--marigold); width:16px; height:16px; }
+.folder { margin-bottom:6px; }
+.folder summary { cursor:pointer; padding:8px 10px; border-radius:8px; font:700 15px var(--display); user-select:none; }
+.folder summary:hover { background:var(--tile); }
+.folder summary b { font:400 13px var(--body); color:var(--mist); margin-left:8px; }
+.folder .fitem, .folder .folder { margin-left:14px; }
+.folder .folder summary { font-size:14px; }
+.fitem .fd .fn { color:var(--paper); font-size:14px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.asset-viewer .stage { padding:28px 32px 60px; max-width:1100px; }
+.asset-viewer .media { margin:0; }
+.asset-viewer .media img { max-height:70vh; max-width:100%; }
+.asset-viewer .media model-viewer { height:66vh; }
+.asset-viewer .media pre { max-height:none; }
+.asset-viewer .blank { margin:auto; padding:40px; }
+.viewer { flex:1; min-width:0; display:flex; flex-direction:column; }
+.vbar { padding:10px 18px; border-bottom:1px solid var(--rule); display:flex; align-items:center; gap:16px; color:var(--mist); font-size:14px; }
+.vbar .vpath { color:var(--paper); font-weight:700; word-break:break-all; }
+.vbar .grow { flex:1; }
+.vbar a { color:var(--marigold); white-space:nowrap; }
+.viewer iframe { flex:1; border:0; width:100%; background:#fbfaf6; }
+.viewer .blank { margin:auto; color:var(--mist); }
+
+@media (max-width: 900px) {
+  body { grid-template-columns:1fr; overflow:auto; }
+  nav { border-right:0; border-bottom:1px solid var(--rule); max-height:40vh; }
+  #app { height:auto; }
+  .body { flex-direction:column; }
+  .docs-list { width:auto; max-height:60vh; border:0; border-top:1px solid var(--rule); }
+  .viewer iframe { min-height:70vh; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation:none !important; transition:none !important; } }
+</style></head><body>
+<nav>
+  <div class="brand"><span class="lamp" aria-hidden="true"></span>Project Blenz</div>
+  <a class="navitem" id="nav-inbox" href="#/inbox"><span class="nm">Inbox</span><span class="count" id="inbox-count"></span></a>
+  <div class="navhead">Projects</div>
+  <div id="projects"><p class="empty" style="padding:0 10px">Looking for projects…</p></div>
+  <a class="aboutlink" href="/about">About Project Blenz</a>
+</nav>
+<div id="app"></div>
+<script>
+"use strict";
+const KINDS = [["audio","Audio"],["video","Video"],["image","Images"],["model","Models"],["text","Text"],["other","Other"]];
+const S = { projects: [], view: null, timers: [] };
+const $ = (sel, root = document) => root.querySelector(sel);
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+async function api(path, opts = {}) {
+  const r = await fetch(path, opts);
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || r.status);
+  return data;
+}
+function bytes(n) {
+  if (n == null) return "measuring…";
+  const u = ["B","KB","MB","GB","TB"]; let i = 0;
+  while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
+  return (i ? n.toFixed(n < 10 ? 1 : 0) : n) + " " + u[i];
+}
+function ago(t) {
+  if (!t) return "";
+  const s = Date.now() / 1000 - t;
+  if (s < 3600) return Math.max(1, Math.round(s / 60)) + " min ago";
+  if (s < 86400) return Math.round(s / 3600) + " h ago";
+  return Math.round(s / 86400) + " d ago";
+}
+const loaded = {};
+function loadScript(src, module) {
+  return loaded[src] ||= new Promise((ok, fail) => {
+    const s = el("script"); if (module) s.type = "module";
+    s.src = src; s.onload = ok; s.onerror = fail; document.head.append(s);
+  });
+}
+const rawUrl = (pid, wt, path) => `/raw/${pid}/${wt}/` + path.split("/").map(encodeURIComponent).join("/");
+
+// One clip at a time, so A/B listening never overlaps.
+document.addEventListener("play", e => document.querySelectorAll("audio,video").forEach(m => { if (m !== e.target) m.pause(); }), true);
+
+// ------------------------------------------------------------ media
+
+function mediaFor(kind, src, name, text) {
+  const box = el("div", "media");
+  if (text) { box.append(el("blockquote", null, text)); return box; }
+  const link = () => { const a = el("a", "file", "Open " + name); a.href = src; a.target = "_blank"; return a; };
+  if (kind === "audio" || kind === "video") {
+    const m = el(kind); m.controls = true; m.preload = "metadata"; m.src = src; box.append(m);
+  } else if (kind === "image") {
+    const m = el("img"); m.src = src; m.alt = name; m.loading = "lazy";
+    m.onerror = () => m.replaceWith(link()); box.append(m);
+  } else if (kind === "model" && /\.(glb|gltf)$/i.test(name)) {
+    loadScript("https://cdn.jsdelivr.net/npm/@google/model-viewer@4/dist/model-viewer.min.js", true).catch(() => {});
+    const m = document.createElement("model-viewer");
+    m.setAttribute("src", src); m.setAttribute("camera-controls", ""); m.setAttribute("auto-rotate", "");
+    m.setAttribute("alt", name); box.append(m);
+  } else if (kind === "text") {
+    const pre = el("pre", null, "Loading…"); box.append(pre);
+    fetch(src).then(r => r.text()).then(t => { pre.textContent = t.length > 20000 ? t.slice(0, 20000) + "\n…" : t; })
+      .catch(() => pre.replaceWith(link()));
+  } else {
+    box.append(link());
+  }
+  return box;
+}
+
+// ------------------------------------------------------------ nav
+
+async function refreshProjects() {
+  try {
+    const data = await api("/api/projects");
+    S.projects = data.projects.sort((a, b) => (b.pending > 0) - (a.pending > 0) || b.active - a.active);
+    $("#inbox-count").textContent = data.inbox || "";
+    document.body.classList.toggle("waiting", data.inbox > 0);
+    const box = $("#projects"); box.innerHTML = "";
+    if (!S.projects.length) box.append(el("p", "empty", "Projects show up here after an agent works in a git folder."));
+    for (const p of S.projects) {
+      const a = el("a", "navitem"); a.href = "#/p/" + p.id; a.dataset.id = p.id;
+      const nm = el("span", "nm", p.name); nm.append(el("small", null, ago(p.active) || p.root)); nm.title = p.root;
+      a.append(nm, el("span", "count", p.pending || ""));
+      box.append(a);
+    }
+    markNav();
+  } catch (e) { /* hub restarting */ }
+}
+function markNav() {
+  document.querySelectorAll(".navitem").forEach(a => a.classList.toggle("on",
+    (S.view?.pid && a.dataset.id === S.view.pid) || (S.view?.name === "inbox" && a.id === "nav-inbox")));
+}
+
+// ------------------------------------------------------------ routing
+
+function every(ms, fn) { fn(); S.timers.push(setInterval(fn, ms)); }
+
+async function route() {
+  S.timers.forEach(clearInterval); S.timers = [];
+  const parts = location.hash.replace(/^#\/?/, "").split("/").map(decodeURIComponent);
+  const app = $("#app"); app.innerHTML = "";
+  if (parts[0] === "pitch" && parts[1]) {
+    const p = (await api("/api/pitches")).find(x => x.id === parts[1]);
+    location.replace(p && p.project_id ? `#/p/${p.project_id}/pitches/${p.id}` : `#/inbox/${parts[1]}`);
+    return;
+  }
+  if (parts[0] === "p" && parts[1]) {
+    if (!S.projects.length) await refreshProjects();
+    const project = S.projects.find(p => p.id === parts[1]);
+    if (!project) { app.append(el("p", "empty", "Unknown project.")); S.view = null; return markNav(); }
+    S.view = { name: ["docs", "assets"].includes(parts[2]) ? parts[2] : "pitches", pid: project.id, project };
+    projectView(app, project, S.view.name, parts.slice(3).join("/"));
+  } else {
+    S.view = { name: "inbox" };
+    const top = el("div", "top"); top.style.paddingBottom = "22px";
+    top.append(el("h1", null, "Inbox"), el("div", "path", "Pitches from every project, waiting ones first."));
+    const body = el("div", "body"); const board = el("section", "board scroll");
+    body.append(board); app.append(top, body);
+    pitchBoard(board, null, parts[1]);
+  }
+  markNav();
+}
+
+// ------------------------------------------------------------ project view
+
+function projectView(app, project, tab, rest) {
+  const pid = project.id;
+  const top = el("div", "top");
+  const row = el("div");
+  row.append(el("h1", null, project.name), el("div", "path", project.root));
+  const wtRow = el("div", "wt-row");
+  const sel = el("select"); const info = el("div", "wt-info");
+  sel.append(el("option", null, "Loading worktrees…"));
+  sel.setAttribute("aria-label", "Worktree");
+  wtRow.append(sel, info);
+  const tabs = el("div", "tabs");
+  for (const [id, label] of [["pitches","Pitches"],["assets","Assets"],["docs","Docs"]]) {
+    const a = el("a", tab === id ? "on" : "", label); a.href = `#/p/${pid}/${id}`; tabs.append(a);
+  }
+  top.append(row, wtRow, tabs);
+  const body = el("div", "body");
+  app.append(top, body);
+
+  const ctx = { pid, wt: localStorage.getItem("wt:" + pid), wts: [], onWt: [] };
+  sel.onchange = () => { ctx.wt = sel.value; localStorage.setItem("wt:" + pid, ctx.wt); showWtInfo(); ctx.onWt.forEach(f => f()); };
+  function showWtInfo() {
+    const w = ctx.wts.find(w => w.id === ctx.wt); if (!w) return;
+    info.innerHTML = "";
+    info.title = w.path;
+    if (w.upstream) {
+      const ab = el("span", null, "vs " + w.upstream + "  ");
+      ab.append(el("span", "up", w.ahead + " ahead"), ", ", el("span", "down", w.behind + " behind"));
+      info.append(ab);
+    } else info.append(el("span", null, "No remote branch"));
+    const total = ctx.wts.reduce((s, x) => s + (x.size || 0), 0);
+    info.append(el("span", null, `${ctx.wts.length} worktree${ctx.wts.length > 1 ? "s" : ""} use ${bytes(total)}`));
+  }
+  async function loadWts() {
+    let wts;
+    try { wts = await api(`/api/projects/${pid}/worktrees`); } catch (e) { return; }
+    const first = !ctx.wts.length;
+    ctx.wts = wts;
+    if (!wts.find(w => w.id === ctx.wt)) ctx.wt = wts[0]?.id;
+    sel.innerHTML = "";
+    for (const w of wts) {
+      const ab = w.upstream ? `↑${w.ahead} ↓${w.behind}` : "no remote";
+      const o = el("option", null, `${w.main ? "★ " : ""}${w.branch}   ${bytes(w.size)}   ${ab}`);
+      o.value = w.id; o.title = w.path; sel.append(o);
+    }
+    sel.value = ctx.wt || "";
+    showWtInfo();
+    if (first) ctx.onWt.forEach(f => f());
+  }
+  // Sizes are measured in the background, so refresh until they are all in.
+  S.timers.push(setInterval(() => { if (ctx.wts.some(w => w.size == null)) loadWts(); }, 4000));
+  loadWts();
+
+  if (tab === "docs") docsView(body, ctx, rest);
+  else if (tab === "assets") assetsView(body, ctx);
+  else {
+    const board = el("section", "board scroll");
+    body.append(board);
+    pitchBoard(board, pid, rest);
+  }
+}
+
+// ------------------------------------------------------------ pitch board
+
+function pitchBoard(board, pid, focusId) {
+  const shown = {};
+  let filter = "all";
+  const chips = el("div", "chips");
+  const pending = el("div"), decided = el("div");
+  // Waiting pitches are always newest first. Decided ones sort by the owner's choice.
+  const SORTS = {
+    decidedNew: ["Decided, newest first", (a, b) => b.decision.decided_at.localeCompare(a.decision.decided_at)],
+    decidedOld: ["Decided, oldest first", (a, b) => a.decision.decided_at.localeCompare(b.decision.decided_at)],
+    pitchedNew: ["Pitched, newest first", (a, b) => b.p.created.localeCompare(a.p.created)],
+    title: ["Title, A to Z", (a, b) => a.p.title.localeCompare(b.p.title)],
+  };
+  if (!pid) SORTS.project = ["Project, A to Z", (a, b) => (a.p.project_name || "").localeCompare(b.p.project_name || "") || b.p.created.localeCompare(a.p.created)];
+  let sortBy = SORTS[localStorage.getItem("decidedSort")] ? localStorage.getItem("decidedSort") : "decidedNew";
+  const sortSel = el("select"); sortSel.setAttribute("aria-label", "Sort decided pitches");
+  for (const [k, [label]] of Object.entries(SORTS)) { const o = el("option", null, label); o.value = k; sortSel.append(o); }
+  sortSel.value = sortBy;
+  sortSel.onchange = () => { sortBy = sortSel.value; localStorage.setItem("decidedSort", sortBy); order(); };
+  const decidedHead = el("div", "section-head"); decidedHead.append(el("h2", null, "Decided"), sortSel);
+  board.append(chips, el("h2", null, "Waiting on you"), pending, decidedHead, decided);
+
+  function order() {
+    const all = Object.values(shown);
+    for (const [box, cmp] of [[pending, (a, b) => b.p.created.localeCompare(a.p.created)], [decided, SORTS[sortBy][1]]]) {
+      const want = all.filter(x => (box === decided) === !!x.decision).sort(cmp).map(x => x.el);
+      const have = [...box.querySelectorAll(":scope > .pitch")];
+      // Only move cards when the order changed: moving a card would stop a clip that is playing.
+      if (want.length !== have.length || want.some((c, i) => c !== have[i])) want.forEach(c => box.append(c));
+    }
+  }
+
+  function drawChips(list) {
+    chips.innerHTML = "";
+    const count = k => list.filter(p => k === "all" || p.kinds.includes(k)).length;
+    for (const [k, label] of [["all","All"], ...KINDS]) {
+      const n = count(k);
+      if (k !== "all" && !n && filter !== k) continue;
+      const c = el("button", "chip" + (filter === k ? " on" : ""), label); c.append(el("b", null, n));
+      c.onclick = () => { filter = k; drawChips(list); applyFilter(); };
+      chips.append(c);
+    }
+  }
+  function applyFilter() {
+    Object.values(shown).forEach(s => s.el.classList.toggle("hide", filter !== "all" && !s.kinds.includes(filter)));
+    for (const box of [pending, decided]) {
+      const has = [...box.querySelectorAll(".pitch")].some(c => !c.classList.contains("hide"));
+      let empty = box.querySelector(":scope > .empty");
+      if (!has && !empty) { empty = el("p", "empty", box === pending ? "Nothing is waiting. New pitches from agents land here." : "Pitches you decide move here."); box.append(empty); }
+      if (has && empty) empty.remove();
+    }
+  }
+  async function poll() {
+    let list;
+    try { list = await api("/api/pitches" + (pid ? "?project=" + pid : "")); } catch (e) { return; }
+    list.forEach(p => { p.kinds = [...new Set(p.options.map(o => o.kind))]; });
+    for (const p of list) {
+      if (!shown[p.id]) shown[p.id] = { el: renderPitch(p, !pid), kinds: p.kinds, p, decision: null };
+      if (p.decision) markDone(p.id, p.decision);
+    }
+    order();
+    drawChips(list);
+    applyFilter();
+    if (focusId && shown[focusId] && !shown[focusId].seen) {
+      shown[focusId].seen = true;
+      shown[focusId].el.scrollIntoView({ block: "center" });
+      shown[focusId].el.classList.add("flash");
+    }
+  }
+  function markDone(id, d) {
+    const s = shown[id]; if (s.decision) return;
+    s.decision = d;
+    const card = s.el; card.classList.add("done");
+    card.querySelector(".ask")?.remove();
+    card.querySelectorAll(".opt").forEach(x => x.classList.toggle("picked", x.dataset.id === d.approved.id));
+    const v = el("div", "verdict", "Approved ");
+    v.append(el("strong", null, d.approved.label));
+    if (d.feedback) v.append(el("q", null, d.feedback));
+    card.append(v);
+    // Decided pitches fold into one compact row showing the pick. Click the row to look again.
+    const mini = el("button", "mini"); mini.type = "button";
+    const pick = el("span", "mini-pick", d.approved.label);
+    const thumb = d.approved.kind === "image" && el("img", "mini-thumb");
+    if (thumb) { thumb.src = `/pitchfile/${encodeURIComponent(id)}/${encodeURIComponent(d.approved.id)}`; thumb.alt = ""; }
+    mini.append(...[thumb, pick, el("span", "mini-title", s.p.title)].filter(Boolean));
+    if (!pid && s.p.project_name) mini.append(el("span", "ptag", s.p.project_name));
+    mini.append(el("span", "mini-date", new Date(d.decided_at).toLocaleDateString(undefined, { month: "short", day: "numeric" })), el("span", "chev"));
+    if (d.feedback) mini.title = "Your feedback: " + d.feedback;
+    const fold = open => { card.classList.toggle("collapsed", !open); mini.setAttribute("aria-expanded", String(open)); };
+    mini.onclick = () => fold(card.classList.contains("collapsed"));
+    card.prepend(mini);
+    fold(id === focusId);
+    order();
+  }
+  function renderPitch(p, showProject) {
+    const card = el("section", "pitch"); card.id = "pitch-" + p.id;
+    const h = el("h3", null, p.title);
+    if (showProject && p.project_name) h.append(el("span", "ptag", p.project_name));
+    card.append(h);
+    if (p.question) card.append(el("p", "q", p.question));
+    const opts = el("div", "opts"), ask = el("div", "ask");
+    const prompt = el("p"), fb = el("textarea"), send = el("button", "send", "Send to agent");
+    fb.placeholder = "Optional. The agent reads this with your pick.";
+    opts.setAttribute("role", "radiogroup");
+    ask.append(prompt, fb, send);
+    let picked = null;
+    for (const o of p.options) {
+      const t = el("div", "opt"); t.dataset.id = o.id; t.tabIndex = 0; t.setAttribute("role", "radio");
+      const lab = el("div", "label", o.label);
+      if (o.current) lab.append(el("span", "badge", "current"));
+      t.append(el("div", "tick"), lab);
+      if (o.note) t.append(el("div", "note", o.note));
+      const src = `/pitchfile/${encodeURIComponent(p.id)}/${encodeURIComponent(o.id)}`;
+      t.append(mediaFor(o.kind, src, o.name || o.label, o.text));
+      t.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target === t) { e.preventDefault(); t.click(); } });
+      t.addEventListener("click", e => {
+        if (card.classList.contains("done") || e.target.closest("audio,video,a,model-viewer,pre")) return;
+        opts.querySelectorAll(".opt").forEach(x => { x.classList.remove("picked"); x.setAttribute("aria-checked", "false"); });
+        t.classList.add("picked"); t.setAttribute("aria-checked", "true"); picked = o;
+        prompt.textContent = "You picked " + o.label + ". Any feedback?";
+        ask.classList.add("show"); fb.focus();
+      });
+      opts.append(t);
+    }
+    send.onclick = async () => {
+      if (!picked) return;
+      send.disabled = true;
+      try {
+        const d = await api("/api/decide", { method: "POST", headers: { "Content-Type": "application/json", "X-Blenz": "1" },
+          body: JSON.stringify({ pitch_id: p.id, option_id: picked.id, feedback: fb.value }) });
+        markDone(p.id, d); applyFilter(); refreshProjects();
+      } catch (e) { alert("Could not send: " + e.message + ". Check that Project Blenz is still running, then try again."); send.disabled = false; }
+    };
+    card.append(opts, ask);
+    return card;
+  }
+  every(2000, poll);
+}
+
+// ------------------------------------------------------------ folder trees
+
+// Folders become nested, collapsible groups. A folder whose only content is one subfolder
+// merges with it ("assets/audio"), so deep paths do not cost a click per level.
+function buildTree(hits) {
+  const root = { dirs: {}, files: [], n: 0 };
+  for (const f of hits) {
+    let node = root; node.n++;
+    for (const part of f.path.split("/").slice(0, -1)) { node = node.dirs[part] ||= { dirs: {}, files: [], n: 0 }; node.n++; }
+    node.files.push(f);
+  }
+  (function merge(node) {
+    for (const [name, child] of Object.entries(node.dirs)) {
+      let n = name, c = child;
+      while (!c.files.length && Object.keys(c.dirs).length === 1) { const [k, v] = Object.entries(c.dirs)[0]; n += "/" + k; c = v; }
+      if (n !== name) { delete node.dirs[name]; node.dirs[n] = c; }
+      merge(c);
+    }
+  })(root);
+  return root;
+}
+
+// Draws a tree into box. Folders open while searching, when remembered in opts.key, or when
+// they hold opts.current. Children are drawn on first open, so big trees stay fast.
+function renderTree(node, box, opts, prefix = "") {
+  const opened = new Set(JSON.parse(localStorage.getItem(opts.key) || "[]"));
+  for (const name of Object.keys(node.dirs).sort((a, b) => a.localeCompare(b))) {
+    const child = node.dirs[name], path = prefix + name;
+    const d = el("details", "folder");
+    const sum = el("summary", null, name); sum.append(el("b", null, child.n));
+    d.append(sum);
+    let drawn = false;
+    const draw = () => { if (!drawn) { drawn = true; renderTree(child, d, opts, path + "/"); } };
+    d.open = !!opts.query || opened.has(path) || (opts.current || "").startsWith(path + "/");
+    if (d.open) draw();
+    d.ontoggle = () => {
+      if (d.open) draw();
+      if (opts.query) return;
+      const now = new Set(JSON.parse(localStorage.getItem(opts.key) || "[]"));
+      d.open ? now.add(path) : now.delete(path);
+      localStorage.setItem(opts.key, JSON.stringify([...now]));
+    };
+    box.append(d);
+  }
+  for (const f of node.files) box.append(opts.file(f));
+}
+
+// ------------------------------------------------------------ assets tab
+
+function assetsView(body, ctx) {
+  let files = [], kind = localStorage.getItem("assetKind") || "audio", query = "", current = null, loaded = false;
+  const side = el("div", "docs-list"); const head = el("div", "panel-head"); const chips = el("div", "chips");
+  const search = el("input"); search.type = "search"; search.placeholder = "Search assets";
+  head.append(el("h4", null, "Assets in this worktree"), chips, search);
+  const list = el("div", "flist");
+  side.append(head, list);
+  const viewer = el("div", "viewer asset-viewer scroll");
+  body.append(side, viewer);
+  search.oninput = () => { query = search.value.toLowerCase(); drawList(); };
+
+  function drawChips() {
+    chips.innerHTML = "";
+    for (const [k, label] of KINDS.filter(k => k[0] !== "other")) {
+      const c = el("button", "chip" + (kind === k ? " on" : ""), label);
+      c.append(el("b", null, files.filter(f => f.kind === k).length));
+      c.onclick = () => { kind = k; localStorage.setItem("assetKind", k); drawChips(); drawList(); };
+      chips.append(c);
+    }
+  }
+  function drawList() {
+    list.innerHTML = "";
+    const hits = files.filter(f => f.kind === kind && (!query || f.path.toLowerCase().includes(query)));
+    if (!hits.length) { list.append(el("p", "more", !loaded ? "Reading files…" : files.length ? "No files match. Try another type or search." : "No assets in this worktree.")); return; }
+    renderTree(buildTree(hits), list, { key: "assetOpen:" + ctx.pid, query, current, file: f => {
+      const a = el("div", "fitem" + (current === f.path ? " on" : ""));
+      a.tabIndex = 0; a.title = f.path;
+      const d = el("div", "fd"); d.append(el("span", "fn", f.path.split("/").pop()), el("span", null, bytes(f.size)));
+      a.append(d);
+      a.onclick = () => { current = f.path; show(f); list.querySelectorAll(".fitem").forEach(x => x.classList.toggle("on", x === a)); };
+      a.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); a.click(); } };
+      return a;
+    } });
+  }
+  function show(f) {
+    viewer.innerHTML = "";
+    const src = rawUrl(ctx.pid, ctx.wt, f.path);
+    const bar = el("div", "vbar"); const open = el("a", null, "Open in new tab"); open.href = src; open.target = "_blank";
+    bar.append(el("span", "vpath", f.path), el("span", "grow", bytes(f.size)), open);
+    const stage = el("div", "stage"); stage.append(mediaFor(f.kind, src, f.path.split("/").pop()));
+    viewer.append(bar, stage);
+    viewer.querySelector("audio,video")?.play().catch(() => {});
+  }
+  function blank() { viewer.innerHTML = ""; viewer.append(el("p", "blank", "Choose a file from the list to play or view it here.")); }
+  async function load() {
+    if (!ctx.wt) return;
+    files = []; loaded = false; current = null; blank(); drawChips(); drawList();
+    try { files = await api(`/api/projects/${ctx.pid}/files?wt=${ctx.wt}`); } catch (e) { files = []; }
+    files = files.filter(f => f.kind !== "doc"); loaded = true;
+    drawChips(); drawList();
+  }
+  ctx.onWt.push(load);
+}
+
+// ------------------------------------------------------------ docs
+
+function docsView(body, ctx, openPath) {
+  const side = el("div", "docs-list"); const head = el("div", "panel-head");
+  const search = el("input"); search.type = "search"; search.placeholder = "Search docs";
+  // Default: the newest copy of each doc across every worktree. Ticked: only the selected worktree's copies.
+  const only = el("input"); only.type = "checkbox"; only.checked = localStorage.getItem("docsOnlyWt") === "1";
+  const onlyLabel = el("label", "only"); onlyLabel.append(only, " Only docs in this worktree");
+  head.append(el("h4", null, "Docs"), search, onlyLabel); const list = el("div", "flist");
+  side.append(head, list);
+  const viewer = el("div", "viewer");
+  body.append(side, viewer);
+  let docs = [], query = "", loadedOnce = false;
+  search.oninput = () => { query = search.value.toLowerCase(); drawList(); };
+  only.onchange = () => { localStorage.setItem("docsOnlyWt", only.checked ? "1" : "0"); load(); };
+
+  function drawList() {
+    list.innerHTML = "";
+    const hits = docs.filter(f => !query || f.path.toLowerCase().includes(query));
+    if (!hits.length) list.append(el("p", "more", docs.length ? "No docs match your search." : "This project has no .md or .html files yet."));
+    for (const [key, label, test] of [["md", "Markdown (.md)", p => !/\.html?$/i.test(p)], ["html", "HTML (.html)", p => /\.html?$/i.test(p)]]) {
+      const group = hits.filter(f => test(f.path));
+      if (!group.length) continue;
+      const box = el("details", "folder");
+      box.open = localStorage.getItem("docsFolder:" + key) !== "closed" || group.some(f => f.path === openPath);
+      box.ontoggle = () => localStorage.setItem("docsFolder:" + key, box.open ? "open" : "closed");
+      const sum = el("summary", null, label); sum.append(el("b", null, group.length));
+      box.append(sum);
+      renderTree(buildTree(group), box, { key: `docsOpen:${ctx.pid}:${key}`, query, current: openPath, file: f => {
+        const a = el("a", "fitem" + (f.path === openPath ? " on" : ""));
+        a.href = `#/p/${ctx.pid}/docs/` + encodeURIComponent(f.path); a.title = f.path;
+        const d = el("div", "fd"); d.append(el("span", "fn", f.path.split("/").pop()));
+        if (!only.checked) {
+          const from = el("span", null, f.branch); from.title = `Newest of ${f.copies} cop${f.copies > 1 ? "ies" : "y"}, edited ${new Date(f.mtime * 1000).toLocaleString()}`;
+          d.append(from);
+        }
+        a.append(d);
+        return a;
+      } });
+      list.append(box);
+    }
+  }
+  async function open(path) {
+    viewer.innerHTML = "";
+    if (!path) { viewer.append(el("p", "blank", "Choose a doc from the list to read it here.")); return; }
+    const f = docs.find(x => x.path === path);
+    const src = rawUrl(ctx.pid, f.wt, path);
+    const bar = el("div", "vbar"); const tab = el("a", null, "Open in new tab"); tab.href = src; tab.target = "_blank";
+    const branch = (ctx.wts.find(w => w.id === f.wt) || {}).branch || f.branch;
+    bar.append(el("span", "vpath", path), el("span", null, "from " + branch), el("span", "grow", "edited " + new Date(f.mtime * 1000).toLocaleString()), tab);
+    const frame = el("iframe");
+    viewer.append(bar, frame);
+    if (/\.html?$/i.test(path)) {
+      frame.setAttribute("sandbox", "allow-scripts allow-popups allow-forms");
+      frame.src = src;
+      return;
+    }
+    // Markdown is rendered here and shown in a script-free sandbox; <base> makes its relative links and images work.
+    frame.setAttribute("sandbox", "allow-popups");
+    const text = await fetch(src).then(r => r.text()).catch(() => "Could not load " + path);
+    let html;
+    try { await loadScript("https://cdn.jsdelivr.net/npm/marked@15/marked.min.js"); html = window.marked.parse(text); }
+    catch (e) { html = "<pre>" + text.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]) + "</pre>"; }
+    frame.srcdoc = `<!DOCTYPE html><html><head><meta charset="utf-8"><base href="${location.origin + src}" target="_blank">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600..800&display=swap" rel="stylesheet">
+<style>body{font:16px/1.65 "Atkinson Hyperlegible",system-ui,sans-serif;max-width:74ch;margin:32px auto;padding:0 28px;color:#1f2433}
+h1,h2,h3,h4{font-family:"Bricolage Grotesque",system-ui,sans-serif;letter-spacing:-.015em;line-height:1.2}
+img{max-width:100%}pre{background:#f3f3f6;padding:10px;overflow:auto;border-radius:6px}code{background:#f3f3f6;padding:1px 4px;border-radius:4px}
+pre code{padding:0}table{border-collapse:collapse}td,th{border:1px solid #ddd;padding:4px 8px}a{color:#b8650d}</style></head><body>${html}</body></html>`;
+  }
+  async function load() {
+    if (!ctx.wt) return;
+    loadedOnce = true;
+    const wt = ctx.wt;
+    list.innerHTML = ""; list.append(el("p", "more", only.checked ? "Loading…" : "Reading docs from every worktree…"));
+    try {
+      docs = only.checked
+        ? (await api(`/api/projects/${ctx.pid}/files?wt=${wt}`)).filter(f => f.kind === "doc").map(f => ({ ...f, wt }))
+        : await api(`/api/projects/${ctx.pid}/docs`);
+    } catch (e) { docs = []; }
+    drawList();
+    open(openPath && docs.some(f => f.path === openPath) ? openPath : null);
+  }
+  // The newest-copy list covers every worktree, so switching worktrees only matters when ticked.
+  ctx.onWt.push(() => { if (only.checked || !loadedOnce) load(); });
+}
+
+window.addEventListener("hashchange", route);
+refreshProjects().then(route);
+setInterval(refreshProjects, 5000);
+</script>
+</body></html>

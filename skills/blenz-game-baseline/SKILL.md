@@ -1,0 +1,176 @@
+---
+name: blenz-game-baseline
+description: House style and rules for game work. Load it BEFORE writing any game text - NPC dialogue, barks, item or lore notes, letters, signs, UI copy, itch.io or Steam store pages, character sheets - because default writing breaks its rules (no winking tag lines, show don't tell, American English, month-first dates) and the result gets rejected. Also load it before starting, scoping or planning a game or game jam, spawning subagents to build game systems, or reviewing game dialogue or code, in any engine (Godot, Unity, Unreal, web). Covers fun-first priorities, how agents split and verify work, asset approval and docs that need a visual page. Pitching options to the owner is covered by the project-blenz skill. Not for non-game writing or general programming questions.
+---
+
+# Game baseline
+
+These are the owner's standing preferences, learned across real projects. Treat them as the
+default for every game. A project's own CLAUDE.md, design doc or the owner's direct words win
+over this file when they disagree.
+
+When you start a new game, copy the parts that apply into the project's CLAUDE.md (or point to
+this skill from it) and create a canon doc for the story (see "Canon doc" below). When you brief
+a subagent, paste the sections it needs; subagents do not inherit this skill.
+
+## 1. Priorities
+
+- **Fun first.** "A fun game with some bugs is better than a boring game with none." When scoping,
+  prefer another fun feature over another polish pass.
+- **Never ship:** crashes, soft locks, lost saves, run-ending desyncs. Everything else can be a
+  patch. Triage playtest findings into must-fix (those four) and patch-later.
+- Content-complete a day or more before the release date, so the last day is testing.
+
+## 2. Language: American English
+
+All player-facing text is American English, and so are new docs.
+
+- Spelling: color, gray, center, cozy, rumor, meter, favorite. "Mrs." and "Mr." take a period.
+- Words: cookie (not biscuit), flashlight (not torch), mom (not mum), sled (not sledge), trash
+  (not bin), stroller, pacifier, allowance, soccer, teacher (not "Miss"), "check off" (not "tick").
+- Dates are month first: `12/23`, `DEC 23`, `Dec 23`. Times as an American would say them
+  ("twelve-thirty", not "half twelve").
+- Units for the player in feet and miles unless the setting says otherwise.
+
+Full list of swaps and traps: [references/american-english.md](references/american-english.md).
+
+## 3. Writing dialogue and story text
+
+The owner reads every line. These rules cover dialogue, barks, PA lines, notes, letters, signs,
+memos, ending text, UI copy and the store page.
+
+### Say it straight
+
+The habit the owner hates: a line states something ordinary, then adds a tag that winks at the
+horror (or the joke) or tells the reader to notice it. It reads as trying too hard, or as
+treating the player as too stupid to work it out.
+
+- Say the plain thing and stop. "Feed the reindeer." The empty stall does the work.
+- Cut tags like "Probably.", "Don't ask.", "Don't think about it.", "...anyway.", "if you know what
+  I mean", a knowing "right?". Read the line again without the tag; it is nearly always better.
+- Institutions, tapes, memos and managers are sincere. They do not know they are in a horror game.
+- **The test:** would this person say this, to this listener, if nobody else were reading? If the
+  line only works as a nod to the audience, cut it.
+- A character may still be funny in their own voice, for their own reasons (a scared kid joking
+  to cope is fine). The rule is against the narrator's wink, not against personality.
+
+Examples of rejected lines and their rewrites: [references/dialogue.md](references/dialogue.md).
+
+### Show, don't tell
+
+- No line points the player at a clue, says something is strange, or says what to feel.
+  "The printer's got something with your name on it" was rejected as on the nose.
+- Prefer objects, echoes and consequences: a made bed that is never made, a stool pushed in,
+  a name missing from a list.
+- No character explains the lore. If the lore must be stated, one in-world document states it.
+
+### Payoffs make literal sense
+
+Every payoff must work in the world, not just in the plot. A rescue target must have someone in
+it; an item cannot be in two places at once; a character cannot know what they could not know.
+Check continuity before you ship a story change.
+
+### Notes and found documents
+
+A note stays only if it has a named writer, a named reader, a reason to be in that spot, and a
+payoff (a job, a beat, a clue or an edge in play). Otherwise cut it or rewrite it.
+
+### Text in the world
+
+Prefer diegetic text: signs on boards, papers on desks, labels on objects. Avoid floating labels
+and UI pop-ups for story. For HUD, menus, prompts, subtitles and settings, load the `blenz-game-ui` skill.
+
+### Characters
+
+Give every named character a character sheet (canon traits with quotes, what others say about
+them, personality, fear, habits, arc, feature hooks). Mark what is canon (in the game) and what is
+proposed. Use the sheet when writing new lines for them.
+
+### Canon doc
+
+Each game has one story canon doc (for example `docs/STORY_GUIDE.md`) that every line must agree
+with. Put these writing rules at the top of it, then the cast, the timeline, rosters and counts.
+Update it when the owner decides something. The owner's decisions go in with their date.
+
+## 4. Building with agents
+
+- **One agent per feature, each in its own worktree and branch.** The lead session integrates:
+  reviews, merges, wires sub-scenes into the main level, runs the full test suite.
+- **Ownership:** scene and level files merge badly. An agent edits only the files its task names.
+  New work goes in its own sub-scene; the agent lists the exact wiring steps for the integrator.
+- **Shared text tables** (one CSV of lines): each agent appends its own block; the lead resolves.
+- **Verify before reporting done.** Run the engine's import and the headless tests; new systems
+  get a small headless test scene. Quote the pass/fail lines. For Godot:
+  `godot --headless --path . --import` (no ERROR lines) and `godot --headless --path . res://tests/<test>.tscn`.
+- **Be honest about limits.** You cannot judge feel, fear, audio mix or looks headlessly. Say what
+  needs a human playtest; never claim it. Use the project's screenshot tool when there is one.
+- **Three screenshots for anything visible.** When a change adds or changes something the player
+  can see in the game (a model, level, light, effect, HUD, menu, debug view), render three example
+  screenshots from the real game and send them to the owner with the report. Pick three different
+  views or situations, look at each one yourself first, and fix what is plainly wrong before you
+  send them. If the project has no screenshot tool, build a small one (a scene that loads the
+  level, places a camera and saves PNGs).
+- **Subagent report format:** what was built (files), verification run and its output, integration
+  steps, the three screenshots for visible changes, what needs a human to playtest or decide.
+- Code: static typing, tunables exported, content in data files not hard-coded, cross-system
+  messages through an events bus, never treat "the player" as a singleton (keep co-op possible).
+
+## 5. Debug menu from the first build
+
+Every game has a debug menu or debug console from its first playable build. Don't wait until
+testing gets slow.
+
+- **Defaults, always present:** god mode (nothing can hurt or catch the player), noclip (fly
+  through walls), and speed modifiers (player move speed and game time scale).
+- **Debug views, always present:** a hitbox toggle that draws every entity's collision shapes
+  (bodies and trigger areas in different colors) and its catch or attack radius, and an eyes
+  toggle that draws each entity's eye point, facing line and sight cone (its real range and
+  angle). Draw them through walls, only near the camera, and add new entities to them as they
+  are built.
+- **Reassess with every feature.** When a feature lands, ask what a tester needs to reach it,
+  trigger it, skip it or see its state, and add that command: jump to a level, day or checkpoint;
+  spawn or freeze an enemy; give an item; finish or reset a task; show hidden state (AI target,
+  timers, flags).
+- A feature's report lists the debug commands it added, or says why it needs none.
+- Keep debug tools out of players' hands: hide them behind a dev flag or strip them from release
+  builds.
+- Headless tests can drive the same commands, so keep them callable from code, not only from
+  key presses.
+
+### FPS overlay in player settings
+
+Every game ships with a **Show FPS** toggle in its settings menu, off by default. Unlike the debug
+tools, it stays in release builds. When it is on, a small corner readout shows frames per second
+(add frame time in ms if it fits). Save the toggle with the other settings. Players use it to
+report performance problems, and testers use it on real hardware.
+
+## 6. Assets
+
+- **Never swap a shipped sound or art asset directly.** Build the candidate, put old and new side
+  by side (for example `docs/audio_candidates/<name>_old` and `_new`), and let the owner approve
+  each one on the pitch board (load the `project-blenz` skill for how to pitch). Level changes (gain, normalization, bus effects) do not
+  need per-asset approval.
+- For asset rules beyond this (sourcing, naming, art, models), load the `blenz-game-assets` skill.
+
+- Leave unused asset files in place unless the owner says to delete them.
+- Check new 3D assets for z-fighting, floating parts and bad normals before calling them done.
+
+## 7. Docs come with a visual
+
+The owner has a short attention span and needs visuals. Whenever you write a `.md` doc (plan,
+design doc, character sheets, report), also make a matching visual HTML page next to it
+(`docs/NAME.html`): cards, color, drawings, timelines, little at a glance. Publish it as an
+artifact when an artifact tool is available, and give both the file path and the link. This
+applies to docs, not code or config.
+
+## 8. Defaults for horror games
+
+Use these unless the game's design says otherwise, and confirm them with the owner early:
+
+- One enemy chases. Others threaten in other ways (grab and hold, throw, track) so the player
+  reads each threat by its rule.
+- Levels loop: every room has at least two exits, so the player is never cornered, always chased.
+- A catch sends the player to a checkpoint, not to the start.
+- Gore is allowed on adult characters to make the player feel guilt; cut away from lingering
+  close-ups. Children are never shown hurt or as bodies. Every gore asset gets a human look.
+- The store page carries content warnings that match.

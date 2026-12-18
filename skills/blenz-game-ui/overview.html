@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Game UI skill</title>
+<meta name="claude:search" content="A one-page visual guide to house rules for game UI: a mock game screen showing safe margins, a small HUD, one prompt under the crosshair and two-line subtitles, in-world UI props like a time card with coal and a job slip, prompt do and don't pairs, and in-world props.">
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#101318;--ink:#eef1f4;--dim:#a4adb8;--card:#1a1f27;--line:#2c333e;--lime:#c6f24e;--red:#ff4d4d;--paper:#efe6d2;--pdark:#2a2218}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,60px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2{font-weight:800;line-height:1.05;margin:0 0 .4em}
+h1{font-size:clamp(34px,6vw,52px)}h2{font-size:clamp(26px,4vw,38px)}
+p{margin:.4em 0;max-width:68ch;color:var(--dim)}
+.screen{position:relative;aspect-ratio:16/9;margin-top:22px;border-radius:10px;overflow:hidden;background:radial-gradient(ellipse at 50% 60%,#3a3f2a,#141712 70%);border:3px solid #000;font-family:VT323,monospace}
+.screen::before{content:"";position:absolute;inset:0;background:linear-gradient(#0000 0 50%,#0002 50%) 0 0/100% 4px;pointer-events:none}
+.safe{position:absolute;left:6.25%;right:6.25%;top:8.89%;bottom:8.89%;border:2px dashed #ffffff40;border-radius:4px}
+.safe span{position:absolute;top:-1.6em;left:0;font:13px Inter,sans-serif;color:#ffffff90}
+.clock{position:absolute;top:11%;right:8%;font-size:clamp(16px,2.6vw,30px);color:var(--lime)}
+.goal{position:absolute;top:11%;left:9%;font-size:clamp(14px,2.2vw,26px)}
+.stam{position:absolute;left:9%;bottom:34%;width:16%;height:2.2%;background:#ffffff22;border-radius:3px}
+.stam i{display:block;height:100%;width:64%;background:var(--lime);border-radius:3px}
+.xh{position:absolute;left:50%;top:50%;width:1.6%;aspect-ratio:1;margin:-.8% 0 0 -.8%;border:2px solid #fff;border-radius:50%}
+.prompt{position:absolute;left:50%;top:69%;transform:translateX(-50%);font-size:clamp(14px,2.2vw,26px);white-space:nowrap}
+.prompt b{background:#fff;color:#000;padding:0 .3em;border-radius:3px}
+.subs{position:absolute;left:50%;bottom:11%;transform:translateX(-50%);width:56%;text-align:center;font-size:clamp(13px,2vw,24px);line-height:1.25}
+.subs div{background:#000a;padding:.1em .4em;margin-top:.15em;display:inline-block}
+.subs .old{opacity:.45}
+.chip{position:absolute;right:8%;top:22%;background:var(--red);color:#fff;border-radius:20px;padding:.1em .6em;font-size:clamp(12px,1.8vw,20px)}
+.log{position:absolute;right:8%;bottom:11%;font-size:clamp(12px,1.6vw,18px);color:#ffffffa0}
+.note{position:absolute;font:13px Inter,sans-serif;color:var(--bg);background:var(--lime);padding:2px 8px;border-radius:10px;white-space:nowrap}
+.props{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px;margin-top:20px}
+.prop{background:var(--paper);color:var(--pdark);border-radius:3px;padding:16px;transform:rotate(var(--r));box-shadow:0 6px 0 #0006;font-family:VT323,monospace;font-size:21px;line-height:1.2;position:relative;min-height:150px}
+.prop small{display:block;font:600 13px Inter,sans-serif;color:#6b5d45;margin-top:10px;transform:none}
+.coal{display:inline-block;width:18px;height:14px;background:#222;border-radius:40% 50% 45% 55%;margin-right:4px;vertical-align:middle}
+.stamp{position:absolute;right:12px;top:40px;transform:rotate(-14deg);border:3px solid var(--red);color:var(--red);padding:0 8px;font-size:28px}
+.pairs{display:grid;gap:10px;margin-top:16px}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.no,.yes{border-radius:10px;padding:12px 14px;font-size:15px}
+.no{background:#3a1a1e}.no::before{content:"Don't: ";font-weight:800;color:var(--red)}
+.yes{background:#1d3320}.yes::before{content:"Do: ";font-weight:800;color:var(--lime)}
+.menus{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;margin-top:16px}
+.menu{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.menu h3{margin:0 0 10px;font-size:18px}
+.row{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;align-items:center;margin:8px 0;font-size:15px}
+.row i{display:block;height:8px;border-radius:4px;background:var(--lime)}
+.bad .row{opacity:.5;text-decoration:line-through}.bad .row i{background:#666}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:16px}
+.rule{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.rule b{display:block;font-size:17px;margin-bottom:2px}
+.rule span{color:var(--dim);font-size:15px}
+.alt{background:#161a21}
+footer{color:var(--dim);font-size:14px}
+@media(max-width:560px){.pair{grid-template-columns:1fr}.note{display:none}}
+</style>
+</head>
+<body>
+<section class="band"><div class="wrap">
+<h1>Game UI</h1>
+<p>House rules for HUDs, prompts, subtitles and menus, from a shipped game. In-world first, small HUD, prompts only when the action works. Pairs with blenz-game-baseline.</p>
+<div class="screen" role="img" aria-label="Mock game screen showing the HUD rules">
+<div class="safe"><span>title-safe area</span></div>
+<div class="goal">SACKS 9/14</div>
+<div class="clock">5:42 PM</div>
+<div class="chip">BELLS</div>
+<div class="stam"><i></i></div>
+<div class="xh"></div>
+<div class="prompt"><b>E</b> Take ledger</div>
+<div class="subs"><div class="old">FIG: Table, sacks, chalk.</div><br><div>FIG: In that order.</div></div>
+<div class="log">[L] Log</div>
+<span class="note" style="left:22%;top:21%">pin only what you watch</span>
+<span class="note" style="left:55%;top:59%">one prompt, only when usable</span>
+<span class="note" style="left:9%;top:72%">2 lines max</span>
+</div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+<h2>Put it in the world</h2>
+<p>HUD state becomes props the player holds or reads. A prop read up close opens full-screen as the same object.</p>
+<div class="props">
+<div class="prop" style="--r:-1.5deg">TIME CARD<br>PIPPIN THISTLEWICK<br><br>STRIKES <span class="coal"></span><span class="coal"></span><small>Strikes as coal on the time card, not a counter.</small></div>
+<div class="prop" style="--r:1deg">JOB SLIP - DEC 23<br>[X] Sort mail<br>[ ] Wrap gifts<br>[ ] Load sleigh<small>Picked up and pocketed. A key re-reads it.</small></div>
+<div class="prop" style="--r:-.6deg">LOADING ROSTER<br>DEC 23 FIG<span class="stamp">LATE</span><small>A late shift is a red stamp, not a pop-up.</small></div>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Prompts and text</h2>
+<div class="pairs">
+<div class="pair"><div class="no">"Locked - needs red key" on every door</div><div class="yes">No prompt until it opens. The world shows why.</div></div>
+<div class="pair"><div class="no">Five lines of stacked subtitles</div><div class="yes">2 lines, oldest fades out, log on a key</div></div>
+<div class="pair"><div class="no">Floating name labels over props</div><div class="yes">Signs, tags and papers on the objects</div></div>
+</div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+<h2>Everything else</h2>
+<div class="rules" id="rules"></div>
+</div></section>
+
+<footer class="band"><div class="wrap">Skill files: <code>~/.claude/skills/blenz-game-ui/SKILL.md</code>, <code>README.md</code>. Numbers are starting values from a 1280x720 canvas.</div></footer>
+<script>
+{
+const R=[["Safe margins","80 px left and right, 64 px top and bottom at 1280x720. Hints sit beside the subtitle column."],["One font","One period font across the HUD. Mixed hands only on in-world papers."],["Player color","The player wears a color nobody else does."],["Readable threats","Each threat has a tell the player can learn."],["Check it","Screenshot the real screen, test the logic, stage big changes for a verdict."]];
+document.getElementById("rules").innerHTML=R.map(r=>`<div class="rule"><b>${r[0]}</b><span>${r[1]}</span></div>`).join("");
+}
+</script>
+</body>
+</html>

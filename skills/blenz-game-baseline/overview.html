@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Game baseline skill</title>
+<meta name="claude:search" content="A one-page poster of the standing rules every game agent starts from: fun-first priorities, American English, how to write dialogue, how agents split and check their work, asset approval and docs with visuals. Shows rejected lines beside their rewrites and British-to-American word swaps as cards.">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff8ec,#14121c);--ink:light-dark(#1b1726,#f4efe6);--dim:light-dark(#5b5466,#b9b0c4);--card:light-dark(#ffffff,#211d2c);--line:light-dark(#eadfcb,#332d42);--red:#e2363f;--blue:#2f6fd6;--gold:#f2b632}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,60px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2{font-family:Outfit,system-ui,sans-serif;font-weight:800;line-height:1.05;margin:0 0 .4em}
+h1{font-size:clamp(34px,6vw,52px)}h2{font-size:clamp(26px,4vw,38px)}
+p{margin:.4em 0;max-width:68ch}
+.hero{background:var(--blue);color:#fff}
+.hero p{color:#e3ecff;font-size:18px}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin-top:24px}
+.rule{background:#ffffff1a;border:2px solid #ffffff40;border-radius:14px;padding:16px 18px}
+.rule b{font-family:Outfit,sans-serif;font-size:21px;display:block;margin-bottom:4px}
+.rule .n{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--gold);color:#1b1726;font:800 17px Outfit,sans-serif;margin-bottom:8px}
+.rule p{color:#eef3ff;font-size:15px;margin:0}
+.pairs{display:grid;gap:10px;margin-top:16px}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) 40px minmax(0,1fr);gap:8px;align-items:center}
+.no,.yes{border-radius:10px;padding:12px 14px;font-size:15px}
+.no{background:light-dark(#fde3e4,#3a1a1e);text-decoration:line-through;text-decoration-color:var(--red);text-decoration-thickness:2px}
+.yes{background:light-dark(#dff3e4,#16301f)}
+.arrow{text-align:center;font:800 22px Outfit,sans-serif;color:var(--dim)}
+.test{margin-top:20px;background:var(--gold);color:#1b1726;border-radius:14px;padding:18px 20px;font:600 clamp(18px,2.4vw,22px)/1.35 Outfit,sans-serif}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:8px 14px;font-size:15px}
+.chip s{color:var(--red)}.chip b{color:var(--blue)}
+.date{display:flex;gap:16px;flex-wrap:wrap;margin-top:16px;align-items:center}
+.cal{width:120px;border-radius:12px;overflow:hidden;background:var(--card);border:1px solid var(--line);text-align:center}
+.cal span{display:block;background:var(--red);color:#fff;font:800 15px Outfit,sans-serif;padding:4px}
+.cal strong{display:block;font:800 40px Outfit,sans-serif;padding:6px 0}
+.cal.bad{opacity:.55}.cal.bad span{background:#888}
+.flow{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:stretch}
+.step{flex:1 1 170px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.step b{display:block;font-family:Outfit,sans-serif;font-size:18px}
+.bars{display:grid;gap:8px;margin-top:10px}.bar{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr) 44px;gap:10px;align-items:center;font-size:15px}.bar i{display:block;height:26px;border-radius:6px;background:var(--blue)}.bar.win i{background:#2e9e5b}
+.alt{background:light-dark(#f3eadb,#1b1825)}
+footer{color:var(--dim);font-size:14px}
+code{font-size:14px}
+@media(max-width:560px){.pair{grid-template-columns:1fr}.arrow{transform:rotate(90deg)}}
+</style>
+</head>
+<body>
+<section class="band hero"><div class="wrap">
+<h1>Game baseline</h1>
+<p>The rules every game agent starts from. Installed as the <code>blenz-game-baseline</code> skill, so any session working on a game loads it on its own. A project's own CLAUDE.md wins where they disagree.</p>
+<div class="rules" id="rules"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Say it straight</h2>
+<p>No winking tag after a plain line. No line that points at the clue or says what to feel. Characters can still be funny in their own voice.</p>
+<div class="pairs" id="pairs"></div>
+<div class="test">The test: would this person say this, to this listener, if nobody else were reading?</div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+<h2>American English</h2>
+<p>Agents drift British, and later writers copy what is already there. Every player-facing line is American.</p>
+<div class="chips" id="chips"></div>
+<div class="date">
+<div class="cal"><span>DEC</span><strong>23</strong></div>
+<div class="cal bad"><span>23/12</span><strong>✕</strong></div>
+<p style="flex:1 1 220px">Dates are month first: <b>12/23</b>, <b>DEC 23</b>, <b>Dec 23</b>. People say "twelve-thirty", not "half twelve".</p>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>How agents build</h2>
+<div class="flow" id="flow"></div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+<h2>Install and make it stick</h2>
+<div class="flow">
+<div class="step"><b>Claude Code</b>Unzip <code>blenz-game-baseline.skill</code> into <code>~/.claude/skills/</code> and restart.</div>
+<div class="step"><b>Claude app</b>Settings, Capabilities, Skills: upload <code>blenz-game-baseline.skill</code>.</div>
+<div class="step"><b>Add the CLAUDE.md line</b>Copy the "Game work" section from the README into <code>~/.claude/CLAUDE.md</code>.</div>
+</div>
+<p style="margin-top:18px">Why the line matters. Game prompts that loaded the skill, out of 8:</p>
+<div class="bars" id="bars"></div>
+<p>Non-game prompts that wrongly loaded it: 0 of 6 in every run.</p>
+</div></section>
+
+<footer class="band"><div class="wrap">Skill files: <code>~/.claude/skills/blenz-game-baseline/SKILL.md</code>, <code>references/dialogue.md</code>, <code>references/american-english.md</code>.</div></footer>
+
+<script>
+{
+const R=[
+["Fun first","A fun game with some bugs beats a boring game with none. Never ship crashes, soft locks, lost saves or desyncs."],
+["American English","US spelling and words. Month-first dates. Feet and miles."],
+["Say it straight","Plain lines, no winking tags, no pointing at clues. Sincere institutions."],
+["Payoffs make sense","Every payoff works in the world. Nothing in two places. Check the canon doc."],
+["One agent per feature","Own worktree and branch. Edit only your files. The lead integrates."],
+["Prove it","Run import and headless tests, quote the result. Say what needs a human playtest."],
+["Show three screenshots","Anything the player can see that changed or is new: three real in-game screenshots go to the owner."],
+["Debug menu day one","God mode, noclip, speed modifiers, hitbox and eyes/sight-cone views from the first build. Each new feature adds what testers need."],
+["Show FPS setting","Every game's settings menu has a Show FPS toggle, off by default, kept in release builds."],
+["Approve assets","New sounds and art go side by side, old and new, for the owner to pick."],
+["Docs get visuals","Every .md doc ships with a matching visual HTML page and an artifact link."]
+];
+const P=[
+["The children will love it. Probably.","The children will love it."],
+["The temp did not come back. Do not ask.","The temp did not come back."],
+["Wrap what's on the tag. Don't ask about the tag.","Wrap what's on the tag."],
+["Feed the reindeer. All of the ones that are there.","Feed the reindeer."],
+["Printer's got something with your name on it.","(The printer clatters at night. The player finds the page.)"]
+];
+const C=[["colour","color"],["grey","gray"],["cosy","cozy"],["biscuit","cookie"],["torch","flashlight"],["mum","mom"],["sledge","sled"],["tick","check off"],["rota","roster"],["queue","line"],["Mrs","Mrs."],["pram","stroller"],["post","mail"],["metres","feet"]];
+const F=[["Brief","Paste the baseline sections the agent needs. Agents don't inherit skills."],["Build","Own worktree, own sub-scene, own text block."],["Verify","Import clean, tests pass, output quoted."],["Report","Files, test output, wiring steps, what needs a human."],["Integrate","Lead merges, wires scenes, runs the full suite."],["Debug","Ask what testers need to reach, trigger or skip the feature. Add it to the debug menu."]];
+const e=s=>s.replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
+document.getElementById("rules").innerHTML=R.map((r,i)=>`<div class="rule"><span class="n">${i+1}</span><b>${e(r[0])}</b><p>${e(r[1])}</p></div>`).join("");
+document.getElementById("pairs").innerHTML=P.map(p=>`<div class="pair"><div class="no">${e(p[0])}</div><div class="arrow">→</div><div class="yes">${e(p[1])}</div></div>`).join("");
+document.getElementById("chips").innerHTML=C.map(c=>`<span class="chip"><s>${e(c[0])}</s> → <b>${e(c[1])}</b></span>`).join("");
+document.getElementById("flow").innerHTML=F.map(f=>`<div class="step"><b>${e(f[0])}</b>${e(f[1])}</div>`).join("");
+const B=[["Description only",2],["Reworded description",1],["Soft CLAUDE.md line",2],["Firm CLAUDE.md line",8]];
+document.getElementById("bars").innerHTML=B.map(b=>`<div class="bar${b[1]==8?" win":""}"><span>${b[0]}</span><i style="width:${b[1]/8*100}%"></i><b>${b[1]}/8</b></div>`).join("");
+}
+</script>
+</body>
+</html>

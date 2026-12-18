@@ -1,0 +1,81 @@
+#!/bin/sh
+# Installs Project Blenz for Claude Code on macOS and Linux, plus any of the Blenz game skills you pick.
+# Run: sh install.sh
+set -e
+
+here=$(cd "$(dirname "$0")" && pwd)
+dest="$HOME/.claude/skills"
+backup="$HOME/.claude/skill-backups/$(date +%Y-%m-%d_%H%M%S)"
+game_skills="blenz-game-baseline blenz-game-ui blenz-game-audio blenz-game-assets"
+
+install_skill() {
+  if [ -e "$dest/$1" ]; then
+    # Old copies go outside the skills folder, so Claude never loads two versions.
+    mkdir -p "$backup"
+    mv "$dest/$1" "$backup/"
+    echo "  Moved your old $1 to $backup"
+  fi
+  cp -R "$here/skills/$1" "$dest/$1"
+  echo "  Installed $1"
+}
+
+echo
+echo "Installing into $dest"
+echo
+mkdir -p "$dest"
+install_skill project-blenz
+installed="project-blenz"
+
+echo
+echo "The Blenz game skills are optional house rules for making games:"
+echo "  blenz-game-baseline  house rules for game work: fun first, dialogue, how agents split work"
+echo "  blenz-game-ui        HUDs, prompts, subtitles and menus"
+echo "  blenz-game-audio     loudness, mixing, scare cues, measuring levels"
+echo "  blenz-game-assets    how art and models are made, checked and approved"
+printf "Install them too? [A]ll four, [n]one, or [p]ick one by one (A/n/p) "
+read -r choice || choice=a
+for g in $game_skills; do
+  take=no
+  case "$choice" in
+    [pP]*) printf "  Install %s? (Y/n) " "$g"; read -r one || one=y
+           case "$one" in [nN]*) ;; *) take=yes ;; esac ;;
+    [nN]*) ;;
+    *) take=yes ;;
+  esac
+  if [ "$take" = yes ]; then install_skill "$g"; installed="$installed $g"; fi
+done
+
+# Claude picks skills from short descriptions and often skips them for quick requests.
+# A few lines in CLAUDE.md make it load them every time.
+md="$HOME/.claude/CLAUDE.md"
+missing=""
+# Game lines first, so they land right under an existing game heading.
+for name in ${installed#project-blenz} project-blenz; do
+  if [ ! -f "$md" ] || ! grep -q "$name" "$md"; then missing="$missing $name"; fi
+done
+echo
+if [ -z "$missing" ]; then
+  echo "Your CLAUDE.md already mentions every installed skill. Left it as it is."
+else
+  printf "Add a few lines to %s so Claude loads these skills every time? (Y/n) " "$md"
+  read -r answer || answer=y
+  case "$answer" in
+    [nN]*) echo "Skipped. The lines to add are in the snippets folder." ;;
+    *)
+      heading_done=no
+      if [ -f "$md" ] && grep -q "## Game work (Blenz" "$md"; then heading_done=yes; fi
+      for name in $missing; do
+        if [ "$name" != project-blenz ] && [ "$heading_done" = no ]; then
+          cat "$here/snippets/game-heading.md" >> "$md"; heading_done=yes
+        fi
+        cat "$here/snippets/$name.md" >> "$md"
+      done
+      echo "Added lines for:$missing" ;;
+  esac
+fi
+
+echo
+command -v python3 >/dev/null 2>&1 || command -v python >/dev/null 2>&1 || \
+  echo "Warning: Python was not found. Project Blenz needs Python 3.8 or later: https://www.python.org/downloads/"
+command -v git >/dev/null 2>&1 || echo "Warning: git was not found. Project Blenz needs git: https://git-scm.com/downloads"
+echo "Done. Restart Claude Code to load the skills."

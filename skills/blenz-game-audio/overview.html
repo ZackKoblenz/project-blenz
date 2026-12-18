@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Game audio skill</title>
+<meta name="claude:search" content="A one-page visual guide to house rules for game audio: a loudness ladder from the -1 dB limiter to the -22 dBFS one-shot target, the old-and-new approval flow for new sounds, a timeline showing sparse scare cues, music mood that turns minor, playback hygiene and Godot audio traps.">
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0f1216;--ink:#eef1f4;--dim:#a4adb8;--card:#1a1f27;--line:#2c333e;--lime:#c6f24e;--red:#ff4d4d;--amber:#ffb547;--blue:#5ab0ff}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,60px);padding-inline:max(5vw,16px)}
+.band:nth-child(even){background:#141920}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2{font-weight:800;line-height:1.05;margin:0 0 .4em}
+h1{font-size:clamp(34px,6vw,52px)}h2{font-size:clamp(26px,4vw,38px)}
+p{margin:.4em 0;max-width:68ch;color:var(--dim)}
+.tag{font-family:VT323,monospace;font-size:22px;color:var(--lime)}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:center}
+@media (max-width:760px){.hero{grid-template-columns:1fr}}
+.meter{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.lvl{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:center;margin:6px 0}
+.lvl b{font-family:VT323,monospace;font-size:24px;text-align:right}
+.bar{height:34px;border-radius:6px;display:flex;align-items:center;padding:0 12px;font-size:14px;font-weight:600;color:#0f1216}
+.over{background:repeating-linear-gradient(45deg,#ff4d4d55 0 8px,#0000 8px 16px);color:var(--red);border:1px dashed var(--red)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card b{display:block;font-size:17px;margin-bottom:4px}
+.card span{color:var(--dim);font-size:15px}
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:20px;counter-reset:s}
+@media (max-width:760px){.flow{grid-template-columns:1fr 1fr}}
+.step{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;position:relative}
+.step::before{counter-increment:s;content:counter(s);position:absolute;top:-12px;left:12px;background:var(--lime);color:#000;font-weight:800;border-radius:50%;width:26px;height:26px;display:grid;place-items:center;font-size:14px}
+.step b{display:block;margin-top:6px}.step span{color:var(--dim);font-size:14px}
+.ab{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.clip{border-radius:8px;padding:8px;font-family:VT323,monospace;font-size:18px;background:#0b0e12;border:1px solid var(--line)}
+.clip svg{display:block;width:100%;height:36px}
+.timeline{position:relative;height:120px;margin-top:22px;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.row{position:absolute;left:0;right:0;height:50%;border-bottom:1px solid var(--line)}
+.row:nth-child(2){top:50%;border:0}
+.row em{position:absolute;left:10px;top:6px;font-style:normal;font-size:13px;color:var(--dim)}
+.cue{position:absolute;bottom:10px;width:10px;height:22px;border-radius:3px}
+.mins{display:flex;justify-content:space-between;color:var(--dim);font-size:13px;margin-top:6px}
+.mood{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:18px}
+.day{border-radius:10px;padding:14px;min-height:110px}
+.day b{display:block;font-family:VT323,monospace;font-size:24px}
+.day span{font-size:14px}
+.pairs{display:grid;gap:10px;margin-top:16px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:640px){.pair{grid-template-columns:1fr}}
+.no,.yes{border-radius:10px;padding:12px 14px;font-size:15px}
+.no{background:#3a1a1e}.no::before{content:"Don't: ";font-weight:800;color:var(--red)}
+.yes{background:#1d3320}.yes::before{content:"Do: ";font-weight:800;color:var(--lime)}
+code{font-family:ui-monospace,Consolas,monospace;font-size:.9em;background:#ffffff12;padding:1px 5px;border-radius:4px}
+footer{color:var(--dim);font-size:14px}
+</style>
+</head>
+<body>
+
+<section class="band"><div class="wrap hero">
+<div>
+<div class="tag">SKILL / blenz-game-audio</div>
+<h1>Measure it. Approve it. Keep it quiet.</h1>
+<p>House rules for how a game sounds and how sounds get in. You can't hear the mix, so every level is measured, every new sound goes to the owner for approval, and scares stay rare.</p>
+<p>Pairs with <code>blenz-game-baseline</code>. Audio settings menus are out of scope.</p>
+</div>
+<div class="meter" id="meter" aria-label="Loudness ladder in dBFS"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Picking a sound</h2>
+<p>Never swap a shipped sound directly. Build the candidate, put old and new side by side, and the owner approves each one by ear.</p>
+<div class="flow">
+<div class="step"><b>List it</b><span>Sounds-wanted list: what, where, mood, length. Team audio goes in a drop folder.</span></div>
+<div class="step"><b>Build a candidate</b><span>Synthesize it with a script, or use a file with a shipping license. Note the source.</span></div>
+<div class="step"><b>Old vs new</b><span><code>docs/audio_candidates/</code><div class="ab"><div class="clip">door_old<svg id="w1"></svg></div><div class="clip">door_new<svg id="w2"></svg></div></div></span></div>
+<div class="step"><b>Owner approves</b><span>One sound at a time. Only then copy it over the shipped file. Unused files stay.</span></div>
+</div>
+<div class="cards">
+<div class="card"><b>No approval needed</b><span>Gain, normalization and bus effects are level changes, not new sounds.</span></div>
+<div class="card"><b>Short for frequent</b><span>A door opened often gets a 0.4 s latch. The 1.7 s rattle was "obnoxious".</span></div>
+<div class="card"><b>Audition first</b><span>New ideas live in an audition folder with a reel, outside the shipped mix.</span></div>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Scares stay rare</h2>
+<p>Quieter, darker, sparser. Random cues land minutes apart, and no cue fires just because the tension state changed.</p>
+<div class="timeline" id="tl">
+<div class="row"><em>Don't: a cue every few seconds</em></div>
+<div class="row"><em>Do: night cues every 60 to 200 s</em></div>
+</div>
+<div class="mins"><span>0 min</span><span>2</span><span>4</span><span>6</span><span>8</span><span>10 min</span></div>
+<div class="cards">
+<div class="card"><b>Music steps aside</b><span>Fade the score at clock-out and when the threat wakes, so positional sound leads.</span></div>
+<div class="card"><b>Learnable tells</b><span>Each threat has a sound the player learns to read: a bell, a laugh, a step pattern.</span></div>
+<div class="card"><b>Above machines, below full scale</b><span>Scare stings clear the workshop noise but never sit at +6 dB on a full-scale file.</span></div>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Music turns as the game darkens</h2>
+<p>Cheerful only at the start. Later days get worn, minor-key versions of the same tunes. A story tune fades the day music out (about 2.5 s) and back in (about 6 s).</p>
+<div class="mood" id="mood"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Measure, don't guess</h2>
+<div class="pairs">
+<div class="pair"><div class="no">Boost a sound because it "seems quiet".</div><div class="yes">Read the level table: peak, mean and every gain each file plays at.</div></div>
+<div class="pair"><div class="no">Keep gains tuned for a -20 dB placeholder after a -42 dB recording replaces it.</div><div class="yes">Fix the file level once, not every play site.</div></div>
+<div class="pair"><div class="no">Ship a dread loop with 92% of its energy below 80 Hz.</div><div class="yes">Check the spectrum. Laptop speakers and headsets can't play sub-bass.</div></div>
+<div class="pair"><div class="no">Test only the steady mix.</div><div class="yes">Test handoffs, crossfades and quit to menu. Snapshot levels by version, date and commit first.</div></div>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Playback hygiene and engine traps</h2>
+<div class="cards" id="rules"></div>
+</div></section>
+
+<footer class="band"><div class="wrap">Skill files: <code>~/.claude/skills/blenz-game-audio/SKILL.md</code>, <code>README.md</code>. Numbers are starting values from a shipped horror game.</div></footer>
+
+<script>
+const L=[["0","Over full scale: never","over",100],["-1","Master hard limiter ceiling","#ff4d4d",94],["-6","One-shot peak cap","#ffb547",80],["-14","SFX bus compressor, 3:1","#5ab0ff",62],["-22","One-shot target, gated RMS","#c6f24e",44]];
+document.getElementById("meter").innerHTML=L.map(([d,t,c,w])=>`<div class="lvl"><b>${d}</b><div class="bar ${c==="over"?"over":""}" style="width:${w}%;${c==="over"?"":"background:"+c}">${t}</div></div>`).join("")+`<p style="font-size:14px;margin-top:10px">dBFS. Normalize attenuates only. Beds, drones and music keep their authored level.</p>`;
+function wave(id,len,seed){const s=document.getElementById(id);let p="";const n=60;for(let i=0;i<n;i++){const x=i/(n-1)*100;const env=i<n*len?Math.sin(Math.PI*i/(n*len)):0;const a=env*(0.5+0.5*Math.abs(Math.sin(i*seed)))*16;p+=`M${x} ${18-a}L${x} ${18+a}`}s.setAttribute("viewBox","0 0 100 36");s.setAttribute("preserveAspectRatio","none");s.innerHTML=`<path d="${p}" stroke="${len>0.5?"#ff4d4d":"#c6f24e"}" stroke-width="1.2"/>`}
+wave("w1",0.95,1.7);wave("w2",0.25,2.3);
+const tl=document.getElementById("tl");const add=(pct,top,c)=>{const d=document.createElement("i");d.className="cue";d.style.left=pct+"%";d.style.top=top;d.style.bottom="auto";d.style.background=c;tl.appendChild(d)};
+for(let p=4;p<97;p+=3.2+((p*7)%3))add(p,"28px","#ff4d4d");
+[9,27,48,61,83].forEach(p=>add(p,"88px","#c6f24e"));
+const M=[["Day 1","Cheery tune","#3f6b2f"],["Day 2","Worn music box, G minor","#4a4a3a"],["Day 3","Darker carol","#3a3448"],["Final night","Dread loop","#4a1d22"]];
+document.getElementById("mood").innerHTML=M.map(([d,t,c])=>`<div class="day" style="background:${c}"><b>${d}</b><span>${t}</span></div>`).join("");
+const R=[["Vary repeats","Pitch about 4%, level about 1 dB per play. Never the same footstep twice in a row."],["No clicks","6 ms fade on loop edges."],["Fade, don't cut","Hushes and ducks fade at about 30 dB/s."],["Clean handoffs","Day beds stop at the phase change. Crossfades don't dip 20 dB."],["Right bus","Sounds left on Master skip the compressor and ducking."],["Godot max_db","Default +3 caps boosts. A +15 dB boost lost 12 dB. Reset it on pooled players."],["Godot area_mask","Defaults to 0, so Area3D bus overrides are ignored until it matches."],["Parked listeners","A leftover AudioListener3D can silence all 3D sound. Create and free on demand."],["You can't hear it","Quote peak, RMS and over counts. Ask the owner to listen at a stated volume."]];
+document.getElementById("rules").innerHTML=R.map(([b,s])=>`<div class="card"><b>${b}</b><span>${s}</span></div>`).join("");
+</script>
+</body>
+</html>

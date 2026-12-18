@@ -1,0 +1,61 @@
+# Push a tag like v2026.12.18 to build the installer, publish a GitHub release
+# with the zip, and deploy the landing page to GitHub Pages.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build
+        env:
+          BLENZ_VERSION: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: python package.py
+      - name: Check the installer
+        run: |
+          set -e
+          home=$(mktemp -d) && mkdir -p "$home/.claude"
+          cd "$(mktemp -d)" && unzip -q "$GITHUB_WORKSPACE/dist/site/project-blenz.zip"
+          printf 'a\ny\n' | HOME="$home" sh project-blenz/install.sh
+          for s in project-blenz blenz-game-baseline blenz-game-ui blenz-game-audio blenz-game-assets; do
+            test -f "$home/.claude/skills/$s/SKILL.md"
+            grep -q "$s" "$home/.claude/CLAUDE.md"
+          done
+          python -m py_compile "$home/.claude/skills/project-blenz/scripts/hub.py"
+      - name: Publish the release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --title "Project Blenz $GITHUB_REF_NAME" --generate-notes \
+            dist/site/project-blenz.zip dist/site/project-blenz.zip.sha256 dist/claude-app/*.skill
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/site
+
+  pages:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

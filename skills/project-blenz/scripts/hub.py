@@ -543,6 +543,7 @@ class Auth:
 
 LOGIN_PAGE = """<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Sign in to Project Blenz</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#11141c;color:#ebe7dc;
 font:16px/1.5 system-ui,sans-serif}form{background:#171b26;border:1px solid #2c3346;border-radius:14px;
 padding:28px;width:min(340px,86vw)}h1{font-size:22px;margin:0 0 4px}p{color:#9aa2b6;margin:0 0 18px;font-size:14px}
@@ -663,6 +664,8 @@ class Handler(BaseHTTPRequestHandler):
         if not self.host_ok():
             return self.send_error(403)
         path = urllib.parse.urlparse(self.path).path
+        if path == "/favicon.svg":
+            return self.send_file(PAGE.with_name("favicon.svg"))
         if path == "/login":
             return self.send_html(LOGIN_PAGE.replace("{error}", ""))
         if not self.is_local():

@@ -4,7 +4,8 @@
 Run: python package.py
 Output (next to this file):
   dist/site/index.html                 the landing page
-  dist/site/project-blenz.zip          the installer download (upload both together)
+  dist/site/favicon.svg                the browser tab icon
+  dist/site/project-blenz.zip          the installer download
   dist/claude-app/<skill>.skill        one file per skill for the Claude app's skill upload
 """
 import hashlib
@@ -69,11 +70,14 @@ def main():
         for skill in SKILLS:
             add(z, DIST / "claude-app" / (skill + ".skill"), "%s/claude-app/%s.skill" % (top, skill))
 
-    shutil.copyfile(SRC / "project-blenz" / "scripts" / "landing.html", DIST / "site" / "index.html")
+    scripts = SRC / "project-blenz" / "scripts"
+    shutil.copyfile(scripts / "landing.html", DIST / "site" / "index.html")
+    shutil.copyfile(scripts / "favicon.svg", DIST / "site" / "favicon.svg")
 
     # Check the result: every skill has its SKILL.md, nothing private or stray slipped in.
     with zipfile.ZipFile(DIST / "site" / (top + ".zip")) as z:
         names = z.namelist()
+        assert f"{top}/skills/project-blenz/scripts/favicon.svg" in names
     for skill in SKILLS:
         assert "%s/skills/%s/SKILL.md" % (top, skill) in names, skill
         assert "%s/snippets/%s.md" % (top, skill) in names, skill

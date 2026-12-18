@@ -15,6 +15,10 @@ $skills = @(
     [pscustomobject]@{ Name = "blenz-game-assets";   Hint = "making, checking and approving art and models"; On = $true; Locked = $false }
 )
 $question = "Which skills should be installed?"
+$agents = @(
+    [pscustomobject]@{ Name = "Claude Code";  Hint = "~/.claude/skills"; On = $true; Locked = $false },
+    [pscustomobject]@{ Name = "Shared agents"; Hint = "Codex, Gemini CLI, OpenCode  ~/.agents/skills"; On = $false; Locked = $false }
+)
 
 # Terminal styling. The layout follows the Tokless installer's checklist.
 # Colors need a console that understands ANSI codes. The glyphs need a modern font,
@@ -62,24 +66,26 @@ function Format-Row($s, $active) {
     (Paint $DIM "$($G.Bar)   ") + $ptr + $box + "  " + $tick + $label + "  " + (Paint $DIM $hint)
 }
 
-function Show-Choice {
+function Show-Choice($items, $title, $node) {
     # The finished checklist, printed in place of the live one.
-    Node $G.Top $question
-    foreach ($s in $skills) {
+    Node $node $title
+    foreach ($s in $items) {
         $box = if ($s.On) { Paint $ON $G.On } else { Paint $DIM $G.Off }
         $name = if ($s.On) { Paint $PICK $s.Name } else { Paint $DIM $s.Name }
         Stem "$box  $name"
     }
 }
 
-function Select-WithKeys {
-    $n = $skills.Count
+function Select-WithKeys($items, $title, $node) {
+    $n = $items.Count
     $height = $n + 3
-    $cur = 1
+    $cur = 0
+    while ($items[$cur].Locked) { $cur++ }
     $keys = "  " + (Paint $KEY $G.Arrows) + (Paint $DIM " move $($G.Sep) ") + (Paint $KEY "space") +
         (Paint $DIM " select $($G.Sep) ") + (Paint $KEY "a") + (Paint $DIM " all $($G.Sep) ") +
         (Paint $KEY "enter") + (Paint $DIM " confirm $($G.Sep) ") + (Paint $KEY "esc") + (Paint $DIM " cancel")
     $first = $true
+    $warning = ""
     $cancel = $false
     $oldCtrlC = [Console]::TreatControlCAsInput
     [Console]::TreatControlCAsInput = $true
@@ -89,22 +95,27 @@ function Select-WithKeys {
             $b = New-Object Text.StringBuilder
             if (-not $first) { [void]$b.Append(("{0}[{1}A" -f $E, $height)) }
             [void]$b.Append("$E[0J")
-            [void]$b.Append((Paint $GOLD $G.Dot) + " " + (Paint $BOLD $question) + "`r`n")
-            for ($i = 0; $i -lt $n; $i++) { [void]$b.Append((Format-Row $skills[$i] ($i -eq $cur)) + "`r`n") }
+            [void]$b.Append((Paint $GOLD $G.Dot) + " " + (Paint $BOLD $title) + $warning + "`r`n")
+            for ($i = 0; $i -lt $n; $i++) { [void]$b.Append((Format-Row $items[$i] ($i -eq $cur)) + "`r`n") }
             [void]$b.Append((Paint $DIM ("  " + $G.Rule * 60)) + "`r`n")
             [void]$b.Append($keys + "`r`n")
             [Console]::Write($b.ToString())
             $first = $false
 
             $k = [Console]::ReadKey($true)
-            if ($k.Key -eq "Enter") { break }
+            if ($k.Key -eq "Enter") {
+                if ($items.On -contains $true) { break }
+                $warning = Paint $WARN " Select at least one."
+                continue
+            }
+            $warning = ""
             if ($k.Key -eq "Escape" -or ($k.Key -eq "C" -and ($k.Modifiers -band [ConsoleModifiers]::Control))) { $cancel = $true; break }
-            if ($k.Key -eq "UpArrow") { do { $cur = ($cur - 1 + $n) % $n } while ($skills[$cur].Locked) }
-            if ($k.Key -eq "DownArrow") { do { $cur = ($cur + 1) % $n } while ($skills[$cur].Locked) }
-            if ($k.Key -eq "Spacebar") { $skills[$cur].On = -not $skills[$cur].On }
+            if ($k.Key -eq "UpArrow") { do { $cur = ($cur - 1 + $n) % $n } while ($items[$cur].Locked) }
+            if ($k.Key -eq "DownArrow") { do { $cur = ($cur + 1) % $n } while ($items[$cur].Locked) }
+            if ($k.Key -eq "Spacebar") { $items[$cur].On = -not $items[$cur].On }
             if ($k.KeyChar -eq "a") {
-                $allOn = -not ($skills | Where-Object { -not $_.Locked -and -not $_.On })
-                $skills | Where-Object { -not $_.Locked } | ForEach-Object { $_.On = -not $allOn }
+                $allOn = -not ($items | Where-Object { -not $_.Locked -and -not $_.On })
+                $items | Where-Object { -not $_.Locked } | ForEach-Object { $_.On = -not $allOn }
             }
         }
     } finally {
@@ -116,7 +127,7 @@ function Select-WithKeys {
         Node $G.End "Cancelled. Nothing was installed."
         exit 1
     }
-    Show-Choice
+    Show-Choice $items $title $node
 }
 
 function Select-WithNumbers {
@@ -157,14 +168,27 @@ for ($i = 0; $i -lt $title.Length; $i++) { $banner += Paint ("1;38;5;" + $fade[$
 Say ("  " + (Paint $GOLD $G.Dot) + " " + $banner + (Paint $DIM "  installer"))
 Say ""
 
+$skillNode = $G.Top
 if (!$Target -and $interactive) {
-    do {
-        $choice = Ask "Install for [C]laude Code, [S]hared (Codex, Gemini CLI, OpenCode), or [B]oth?" "[C/s/b]"
-    } until ($choice -match '^(c|s|b)?$')
-    $Target = switch ($choice) { "s" { "shared" } "b" { "both" } default { "claude" } }
+    $agentTitle = "Which agents should use Blenz?"
+    if ($vt) {
+        Select-WithKeys $agents $agentTitle $G.Top
+        $Target = if (!$agents[0].On) { "shared" } elseif ($agents[1].On) { "both" } else { "claude" }
+        $skillNode = $G.Mid
+    } else {
+        Node $G.Top $agentTitle
+        for ($i = 0; $i -lt $agents.Count; $i++) {
+            Stem ("{0}) {1,-15} {2}" -f ($i + 1), $agents[$i].Name, $agents[$i].Hint)
+        }
+        do {
+            $choice = Ask "Enter 1, 2 or both" "[Enter = Claude Code]"
+        } until ($choice -match '^(1|2|c|s|b|both|1,2|2,1)?$')
+        $Target = switch -Regex ($choice) { "^(2|s)$" { "shared" } "^(b|both|1,2|2,1)$" { "both" } default { "claude" } }
+    }
+    Stem ""
 }
 if (!$Target) { $Target = "claude" }
-if ($vt) { Select-WithKeys } else { Select-WithNumbers }
+if ($vt) { Select-WithKeys $skills $question $skillNode } else { Select-WithNumbers }
 
 Stem ""
 $installed = @($skills | Where-Object { $_.On } | ForEach-Object { $_.Name })

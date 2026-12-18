@@ -6,7 +6,10 @@ set -e
 here=$(cd "$(dirname "$0")" && pwd)
 target=${1:-}
 if [ -z "$target" ] && [ -t 0 ]; then
-  printf "Install for [C]laude Code, [S]hared (Codex, Gemini CLI, OpenCode), or [B]oth? (C/s/b) "
+  echo "Which agents should use Blenz?"
+  echo "  Claude Code    ~/.claude/skills"
+  echo "  Shared agents  Codex, Gemini CLI, OpenCode (~/.agents/skills)"
+  printf "Install for [C]laude Code, [s]hared agents, or [b]oth? (C/s/b) "
   read -r target || exit 1
 fi
 case "$target" in

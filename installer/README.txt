@@ -17,13 +17,16 @@ Install for local agents
 Windows: double-click install.cmd
 macOS, Linux: open a terminal in this folder and run sh install.sh
 
-Choose Shared for Codex, Gemini CLI or OpenCode (~/.agents/skills), Claude Code
-(~/.claude/skills), or Both. Other Agent Skills clients can load a copy of each
-selected folder from skills/ in their own skills directory.
+Choose Shared agents for Codex, Gemini CLI or OpenCode (~/.agents/skills), Claude
+Code (~/.claude/skills), or select both. Other Agent Skills clients can load a
+copy of each selected folder from skills/ in their own skills directory.
 
-Project Blenz is always included. On Windows, use the arrows and Space to pick game
-skills, A to toggle all and Enter to install. On macOS and Linux choose all, none or
-pick individually. Older copies move to skill-backups beside each skills directory.
+Windows Terminal uses two checklists. Choose agents first, then optional game
+skills. Use the arrows to move, Space to toggle, A to toggle all, Enter to
+confirm and Esc to cancel. Select at least one agent. Project Blenz is required.
+In plain consoles, enter numbers instead. On macOS and Linux, choose the agent
+group, then install all four game skills, skip them or pick them individually.
+Older copies move to skill-backups beside each skills directory.
 Only the Claude Code installation offers to add instructions to ~/.claude/CLAUDE.md.
 Restart your agent to load the skills.
 

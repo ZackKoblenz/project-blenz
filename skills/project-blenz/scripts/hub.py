@@ -52,6 +52,19 @@ from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+SCRIPTS_DIR = Path(__file__).resolve().parent
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
+
+import activity
+import skill_manager
+import worktree_health
+
+HUB_SCRIPTS = {
+    "activity.js", "skill_manager.js", "worktree_health.js", "compare.js",
+    "annotations.js", "history.js", "notifications.js", "ui_review.js", "insights.js",
+}
+
 HOME = Path(os.environ.get("BLENZ_HOME") or Path.home() / ".blenz")
 STATE = HOME / "hub"
 DEFAULT_URL = "http://127.0.0.1:7777"
@@ -388,9 +401,24 @@ class Hub:
             if pid and p.get("project_id") != pid:
                 continue
             p["decision"] = read_json(STATE / "decisions" / f.name, {}) or None
-            for o in p["options"]:
+            masked = p.get("blind") and not p["decision"]
+            if masked:
+                for field in ("project_name", "worktree", "agent", "task", "branch"):
+                    p.pop(field, None)
+            for i, o in enumerate(p["options"], 1):
                 file = o.pop("file", None)
-                if file:
+                if masked:
+                    # Only expose display data. A filename or a custom field can identify the author.
+                    public = {"id": o["id"], "kind": o["kind"], "label": "Option %d" % i}
+                    if file:
+                        public["name"] = "option-%d%s" % (i, Path(file).suffix)
+                    if "text" in o:
+                        public["text"] = o["text"]
+                    for k in ("metrics", "insights", "warnings"):
+                        if k in o:
+                            public[k] = o[k]
+                    p["options"][i - 1] = public
+                elif file:
                     o["name"] = os.path.basename(file)
             out.append(p)
         return sorted(out, key=lambda p: p["created"], reverse=True)
@@ -398,6 +426,12 @@ class Hub:
     def add_pitch(self, body):
         if not isinstance(body, dict) or not body.get("title") or not body.get("options"):
             raise ValueError("pitch needs a title and at least one option")
+        mode = body.get("mode", "single")
+        if mode not in ("single", "multiple", "rank"):
+            raise ValueError("mode must be single, multiple or rank")
+        blind = body.get("blind", False)
+        if not isinstance(blind, bool):
+            raise ValueError("blind must be a boolean")
         options, seen = [], set()
         for i, o in enumerate(body["options"]):
             o = dict(o)
@@ -415,20 +449,47 @@ class Hub:
             else:
                 raise ValueError("option %s needs a file or text" % o["id"])
             options.append(o)
+        if blind:
+            secrets.SystemRandom().shuffle(options)
+            for o in options:
+                o["original_id"], o["id"] = o["id"], secrets.token_hex(12)
         project_path = body.get("project_path")
         common = self.common_dir(project_path)
-        if common:
-            self.add_path(project_path)
-        base = safe_id(body.get("id") or body["title"]) or "pitch"
-        pitch_id, n = base, 2
-        while (STATE / "pitches" / (pitch_id + ".json")).exists():
-            pitch_id, n = "%s-%d" % (base, n), n + 1
-        pitch = {"id": pitch_id, "title": str(body["title"]), "question": str(body.get("question") or ""),
+        pitch = {"title": str(body["title"]), "question": str(body.get("question") or ""),
                  "options": options, "created": datetime.now().isoformat(timespec="seconds"),
                  "project_id": short_id(common) if common else None,
                  "project_name": os.path.basename(self.main_root(common)) if common else None,
-                 "worktree": project_path}
-        write_json(STATE / "pitches" / (pitch_id + ".json"), pitch)
+                 "worktree": project_path, "mode": mode, "blind": blind}
+        for key, limit in (("agent", 100), ("task", 300), ("branch", 250)):
+            if key in body:
+                if not isinstance(body[key], str) or len(body[key]) > limit:
+                    raise ValueError("%s must be text up to %d characters" % (key, limit))
+                pitch[key] = body[key].strip()
+        if isinstance(body.get("ui_review"), bool):
+            pitch["ui_review"] = body["ui_review"]
+        if isinstance(body.get("metrics"), dict):
+            pitch["metrics"] = body["metrics"]
+        parent_id = body.get("parent_id")
+        if parent_id is not None:
+            if not parent_id or parent_id != safe_id(parent_id):
+                raise ValueError("invalid parent pitch id")
+            parent = read_json(STATE / "pitches" / (parent_id + ".json"), {})
+            if parent.get("id") != parent_id:
+                raise ValueError("unknown parent pitch")
+            if parent.get("project_id") != pitch["project_id"] or (
+                    not common and norm(parent.get("worktree") or "") != norm(project_path or "")):
+                raise ValueError("parent pitch belongs to a different project")
+            pitch["parent_id"] = parent_id
+        base = safe_id(body.get("id") or body["title"]).rstrip("-") or "pitch"
+        with self.lock:
+            if common:
+                self.add_path(project_path)
+            pitch_id, n = base, 2
+            while (STATE / "pitches" / (pitch_id + ".json")).exists():
+                suffix = "-%d" % n
+                pitch_id, n = base[:60 - len(suffix)] + suffix, n + 1
+            pitch["id"] = pitch_id
+            write_json(STATE / "pitches" / (pitch_id + ".json"), pitch)
         return pitch_id
 
     def pitch_file(self, pitch_id, option_id):
@@ -444,13 +505,52 @@ class Hub:
         if not pitch:
             raise LookupError("unknown pitch")
         d = STATE / "decisions" / (pitch_id + ".json")
-        option = next((o for o in pitch["options"] if o["id"] == body.get("option_id")), None)
-        if option is None:
-            raise ValueError("unknown option")
-        decision = {"pitch_id": pitch_id, "title": pitch["title"], "project": pitch.get("project_name"),
-                    "worktree": pitch.get("worktree"), "approved": option,
-                    "rejected": [o for o in pitch["options"] if o is not option],
-                    "feedback": str(body.get("feedback", "")).strip(),
+        action = body.get("action", "approve")
+        feedback = body.get("feedback", "")
+        mode = pitch.get("mode", "single")
+        selected = []
+        if action == "revise":
+            if not isinstance(feedback, str) or not feedback.strip():
+                raise ValueError("describe the requested changes")
+        elif action == "approve":
+            ids = [body.get("option_id")] if mode == "single" else body.get("option_ids")
+            by_id = {o["id"]: o for o in pitch["options"]}
+            if not isinstance(ids, list) or not ids:
+                raise ValueError("select at least one option")
+            if any(not isinstance(i, str) or i not in by_id for i in ids):
+                raise ValueError("unknown option")
+            if len(set(ids)) != len(ids):
+                raise ValueError("each option can only be selected once")
+            if mode == "rank" and len(ids) != len(by_id):
+                raise ValueError("rank every option")
+            selected = [by_id[i] for i in ids]
+        else:
+            raise ValueError("unknown decision action")
+        annotations = []
+        raw_ann = body.get("annotations")
+        if raw_ann is not None:
+            if not isinstance(raw_ann, list) or len(raw_ann) > 100:
+                raise ValueError("annotations must be a list of up to 100 items")
+            valid_ids = {o["id"] for o in pitch["options"]}
+            for item in raw_ann:
+                if not isinstance(item, dict):
+                    continue
+                oid = item.get("option_id")
+                text = str(item.get("text", "")).strip()
+                if oid not in valid_ids or not text:
+                    continue
+                try:
+                    x = max(0.0, min(1.0, round(float(item.get("x", 0)), 3)))
+                    y = max(0.0, min(1.0, round(float(item.get("y", 0)), 3)))
+                except (TypeError, ValueError):
+                    continue
+                annotations.append({"option_id": oid, "x": x, "y": y, "text": text[:500]})
+        decision = {"action": action, "pitch_id": pitch_id, "title": pitch["title"], "project": pitch.get("project_name"),
+                    "worktree": pitch.get("worktree"), "mode": mode, "selected": selected,
+                    "approved": selected[0] if selected else None,
+                    "rejected": [o for o in pitch["options"] if o not in selected],
+                    "feedback": str(feedback).strip(),
+                    "annotations": annotations,
                     "decided_at": datetime.now().isoformat(timespec="seconds")}
         with self.lock:
             if d.exists():
@@ -689,8 +789,20 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
+        elif path.lstrip("/") in HUB_SCRIPTS and "/" not in path.lstrip("/"):
+            body = (SCRIPTS_DIR / path.lstrip("/")).read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/javascript; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
         elif path == "/health":
             self.send_json({"app": "blenz-hub"})
+        elif path == "/api/activity":
+            self.send_json(activity.listing(STATE))
+        elif path == "/api/skills":
+            self.send_json(skill_manager.inventory())
         elif path == "/api/projects":
             pending = {}
             for p in hub.pitches():
@@ -702,7 +814,16 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json({"projects": out, "inbox": sum(pending.values()), "remote": bool(session),
                             "filekey": self.auth.file_key(session) if session else ""})
         elif (m := re.fullmatch(r"/api/projects/(\w+)/worktrees", path)):
-            self.send_json(hub.worktrees(m.group(1)))
+            pid = m.group(1)
+            wts = hub.worktrees(pid)
+            proj = hub.scan().get(pid)
+            if proj and wts:
+                health_map = hub.cached(
+                    ("wt-health", pid), 60,
+                    lambda: {w["id"]: w.get("health") for w in worktree_health.analyze([dict(x) for x in wts], proj["root"])["worktrees"] if w.get("health")}
+                )
+                wts = [dict(w, health=health_map[w["id"]]) if w["id"] in health_map else w for w in wts]
+            self.send_json(wts)
         elif (m := re.fullmatch(r"/api/projects/(\w+)/files", path)):
             self.send_json(hub.files(m.group(1), query.get("wt", [""])[0]))
         elif (m := re.fullmatch(r"/api/projects/(\w+)/docs", path)):
@@ -751,6 +872,12 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json({"id": self.hub.add_pitch(body)})
             elif self.path == "/api/decide":
                 self.send_json(self.hub.decide(body))
+            elif self.path == "/api/activity":
+                self.send_json(activity.update(STATE, body))
+            elif (m := re.fullmatch(r"/api/projects/(\w+)/worktrees/remove", self.path)):
+                res = worktree_health.remove_worktree(self.hub, m.group(1), body.get("wt_id"), confirm=bool(body.get("confirm")))
+                self.hub.cache.pop(("wt-health", m.group(1)), None)
+                self.send_json(res)
             elif self.path == "/api/projects":
                 path = body.get("path", "")
                 common = self.hub.common_dir(path)

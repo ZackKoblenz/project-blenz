@@ -7,11 +7,11 @@ description: Project Blenz is a local website where the owner reviews what agent
 
 Project Blenz is one website on the owner's computer, shared by every agent on the machine. It has:
 
-- **The pitch board.** Agents pitch options; the owner plays or views each one, ticks one, types
-  feedback and sends. The decision comes back to the agent that pitched.
+- **The pitch board.** Agents pitch options; the owner plays or views each one, ticks one (or picks multiple, ranks them, compares side-by-side, annotates images, or requests revisions), adds feedback and sends. The decision comes back to the agent that pitched.
+- **Agent activity & Skills.** Live feed of agent tasks, branches, and waiting pitches (`/api/activity`), plus an installed skill inventory across Claude Code and shared agents (`/api/skills`).
 - **Git projects and worktrees.** Opening the hub or pitching from a Git folder registers
   that project for any agent. The hub also discovers projects from Claude Code history.
-  The Worktrees tab shows disk use and commits ahead of or behind each tracked upstream.
+  The Worktrees tab shows disk use, commits ahead/behind upstream, merged/stale/dirty health status, reclaimable disk space, and confirmed cleanup.
 - **Docs:** every `.md` and `.html` file, rendered in the page, newest copy across worktrees.
 - **Assets:** audio, video, images, models and text, by type and folder.
 
@@ -37,7 +37,14 @@ to pick in chat, and do not ask them to open files by hand.
       {"id": "bark", "label": "Bark B", "text": "Feed the reindeer."}]}
    ```
 
-   Each option needs a `file` or a `text`. `label`, `note` and `current` are optional.
+   Each option needs a `file` or a `text`. `label`, `note`, `current`, `metrics` (flat key-value dict shown as pills), and `warnings` (list of strings) are optional.
+
+   Optional pitch-level fields:
+   - `"mode"`: `"single"` (default), `"multiple"` (select one or more), or `"rank"` (order all options from favorite to least).
+   - `"blind": true`: shuffles options and hides option labels, filenames, and agent/branch metadata until the owner submits a decision.
+   - `"parent_id": "<earlier-pitch-id>"`: links a revision round to the prior pitch so Decision History groups rounds together.
+   - `"agent"`, `"task"`, `"branch"`: identifies who submitted the pitch for the Agent Activity view.
+   - `"ui_review": true`: auto-expands safe-area, aspect-ratio, and accessibility overlay toggles on image options.
 
 2. From the project folder or worktree, run this command in the background and share its URL.
    It starts the hub, opens the pitch in the browser and waits for a decision.
@@ -47,9 +54,17 @@ to pick in chat, and do not ask them to open files by hand.
    If your agent cannot keep a command running, add `--no-wait`. Save the returned JSON
    `id` and share the `url`. Resume with `python "<helper>" wait <id>` when the owner responds.
    Add `--no-open` for a terminal without a browser. Never assume a selection.
-3. When the owner sends, the command prints `DECISION {...}` with `approved` (the option and its
-   file path), `rejected` and `feedback`, and exits. Act on it, for example copy the approved file
-   over the shipped one, or run another round that uses the feedback (a new pitch, new id).
+3. When the owner sends, the command prints `DECISION {...}` with:
+   - `action`: `"approve"` or `"revise"` (owner rejected all options and asked for another round).
+   - `approved` (first pick) and `selected` (ordered list of picked options for `multiple` / `rank`).
+   - `rejected`, `feedback`, and `annotations` (image pin notes: `{option_id, x, y, text}`).
+   Act on it: copy the approved file over the shipped one, or if `action == "revise"`, incorporate `feedback` and `annotations` and pitch a new round with `"parent_id"` set to the previous pitch's `id`.
+
+## Reporting agent activity
+
+Agents can post live status updates to `POST /api/activity` (with header `X-Blenz: 1`):
+`{"agent": "AudioAgent", "task": "Master door SFX", "project": "MyGame", "branch": "sfx/doors", "status": "running"}`
+Valid `status` values: `"running"`, `"waiting"`, `"finished"`. Open pitches with `"agent"` set automatically appear as `"waiting"`.
 
 ## Details
 

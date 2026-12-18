@@ -17,6 +17,11 @@ over this file. This skill is new: when the owner states a new asset rule, add i
 - The pitch board shows `.glb` and `.gltf` models in a 3D viewer; other model formats get a
   link. For those, export a `.glb` for the pitch, or pitch rendered images (three views, same
   light and camera for every option).
+- Before pitching any 3D model (`.glb`/`.gltf`) or standalone texture/image (`.png`/`.jpg`), run
+  `python scripts/inspect_asset.py <path> [--budget-tris N] [--provenance "..."]` (path relative
+  to this skill folder) and attach the returned `metrics` and `warnings` fields directly to each
+  pitch option in Project Blenz. Fix or explicitly note any warnings (high triangle count,
+  non-power-of-two textures, large VRAM, missing provenance) in the pitch.
 
 ## 2. Files
 

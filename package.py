@@ -16,7 +16,18 @@ import zipfile
 from datetime import date
 from pathlib import Path
 
-SKILLS = ["project-blenz", "blenz-game-baseline", "blenz-game-ui", "blenz-game-audio", "blenz-game-assets"]
+SKILLS = [
+    "project-blenz",
+    "blenz-game-baseline",
+    "blenz-game-ui",
+    "blenz-game-audio",
+    "blenz-game-assets",
+    "blenz-game-playtesting",
+    "blenz-game-performance",
+    "blenz-game-narrative",
+    "blenz-game-release",
+    "blenz-project-management",
+]
 HERE = Path(__file__).resolve().parent
 SRC = HERE / "skills"
 DIST = HERE / "dist"

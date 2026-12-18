@@ -79,9 +79,30 @@ smallest and largest supported window sizes.
 - Send the owner three in-game screenshots of every visible UI change (see `blenz-game-baseline`).
 - You cannot judge looks headlessly. Use the project's screenshot tool (render the real level or
   screen to an image and read it) before calling UI done, and say what still needs a human eye.
+- **Multi-resolution screenshot capture:** Capture the changed HUD, menu, or prompt across the
+  target aspect ratios the game supports, not only one desktop window. Common presets: `1080p`
+  (1920x1080), `1440p` (2560x1440), `4k` (3840x2160), `steam-deck` (1280x800, 16:10), `ultrawide`
+  (2560x1080, 21:9), and `mobile` (390x844). Always include the smallest and largest supported
+  window sizes.
+- **Run `scripts/ui_audit.py` before pitching:** This stdlib-only Python 3 script reads PNG/JPEG
+  headers directly, computes action-safe (5% inset) and title-safe (10% inset) bounds, checks target
+  aspect-ratio coverage, flags low-res or non-standard scaling captures, and optionally checks
+  WCAG 2.1 contrast ratios for HUD text/background color pairs:
+
+  ```bash
+  python scripts/ui_audit.py hud_1080p.png hud_deck.png hud_ultrawide.png \
+    --targets 1080p,steam-deck,ultrawide \
+    --contrast "#F5E6C8,#1C1917"
+  ```
+
+  Run `python scripts/ui_audit.py --self-test` to verify the script if modified. Fix any warnings
+  (missing target aspect ratios, low-res captures, contrast failures) before sending for review.
 - New UI gets a small headless test for its logic (stacking, focus rules, hide/show conditions).
-- Stage big UI changes as a reviewable draft (screenshots or a branch) for the owner's verdict
-  before merging, like art and audio candidates. Pitch the screenshots on the pitch board (see the
-  `project-blenz` skill).
+- **Pitching UI options to Project Blenz:** Stage big UI changes as a reviewable draft
+  (screenshots or a branch) for the owner's verdict before merging, like art and audio candidates.
+  Pitch the captured screenshots on the pitch board (see the `project-blenz` skill) and attach the
+  `ui_audit.py` JSON output (`"ui_review": true`, `metrics`, and `warnings`) to each pitch option.
+  Setting `"ui_review": true` enables Project Blenz's safe-area and accessibility overlays so the
+  reviewer can inspect margins and readability directly on the screenshots.
 - When you write a UI plan or spec as a `.md`, give it a visual page (mock-ups beat prose) per
   `blenz-game-baseline`.

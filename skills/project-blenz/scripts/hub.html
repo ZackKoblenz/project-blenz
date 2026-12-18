@@ -137,7 +137,7 @@ h2 { font:700 18px var(--display); margin:34px 0 14px; letter-spacing:-.01em; }
 .tick { position:absolute; top:12px; right:12px; width:24px; height:24px; border-radius:50%; border:2px solid var(--mist);
   display:grid; place-items:center; font-weight:700; color:var(--ink); font-size:14px; }
 .opt.picked .tick { background:var(--marigold); border-color:var(--marigold); }
-.opt.picked .tick::after { content:"\2713"; }
+.opt.picked .tick:empty::after { content:"\2713"; }
 .label { font-weight:700; padding-right:32px; min-height:24px; }
 .note { color:var(--mist); font-size:13px; margin-top:2px; }
 .badge { font-size:12px; font-weight:400; color:var(--mist); border:1px solid var(--rule); border-radius:6px; padding:0 6px; margin-left:8px; }
@@ -156,6 +156,13 @@ h2 { font:700 18px var(--display); margin:34px 0 14px; letter-spacing:-.01em; }
 .visual .label { position:relative; padding:12px 44px 12px 14px; }
 .visual .tick { top:12px; right:10px; width:22px; height:22px; }
 .visual .note { margin:-5px 14px 12px; }
+.pitch-tools { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:14px; }
+.pitch-tools:empty { display:none; }
+.revise { margin-left:auto; min-height:38px; }
+.revise[aria-pressed=true] { color:var(--coral); border-color:currentColor; }
+.revision .mini-pick::before { content:"↻"; color:var(--coral); }
+.revision .verdict strong { color:var(--coral); }
+.revision.done .opt { opacity:1; }
 .ask { margin-top:16px; display:none; gap:12px; align-items:start; }
 .ask.show { display:flex; }
 textarea { width:100%; min-height:46px; background:var(--ink); border:1px solid var(--rule); border-radius:10px; padding:10px; resize:vertical; }
@@ -271,6 +278,7 @@ textarea { width:100%; min-height:46px; background:var(--ink); border:1px solid 
   .media model-viewer { height:290px; }
   .media img { max-height:60vh; }
   /* Once an option is picked, the feedback box and Send stay pinned under your thumb. */
+  .pitch-tools button { min-height:44px; }
   .ask.show { display:block; border-radius:0 0 14px 14px; position:sticky; bottom:0; z-index:5; margin:14px -12px -12px;
     padding:12px 16px calc(12px + env(safe-area-inset-bottom)); background:var(--deck);
     border-top:1px solid var(--rule); box-shadow:0 -14px 30px rgba(5,7,12,.45); }
@@ -323,12 +331,24 @@ textarea { width:100%; min-height:46px; background:var(--ink); border:1px solid 
 <nav id="nav">
   <div class="brand"><span class="lamp" aria-hidden="true"></span>Project Blenz</div>
   <a class="navitem" id="nav-inbox" href="#/inbox"><span class="nm">Inbox</span><span class="count" id="inbox-count"></span></a>
+  <a class="navitem" id="nav-activity" href="#/activity"><span class="nm">Agent activity</span></a>
+  <a class="navitem" id="nav-skills" href="#/skills"><span class="nm">Skills</span></a>
+  <div id="alerts"></div>
   <div class="navhead">Projects</div>
   <div id="projects"><p class="empty" style="padding:0 10px">Looking for projects…</p></div>
   <a class="aboutlink" href="/about">About Project Blenz</a>
   <a class="aboutlink signout" id="signout" href="/login" hidden>Sign out</a>
 </nav>
 <div id="app"></div>
+<script src="/activity.js"></script>
+<script src="/skill_manager.js"></script>
+<script src="/worktree_health.js"></script>
+<script src="/compare.js"></script>
+<script src="/annotations.js"></script>
+<script src="/history.js"></script>
+<script src="/notifications.js"></script>
+<script src="/ui_review.js"></script>
+<script src="/insights.js"></script>
 <script>
 "use strict";
 const KINDS = [["audio","Audio"],["video","Video"],["image","Images"],["model","Models"],["text","Text"],["other","Other"]];
@@ -413,6 +433,7 @@ async function refreshProjects() {
     const data = await api("/api/projects");
     S.projects = data.projects.sort((a, b) => (b.pending > 0) - (a.pending > 0) || b.active - a.active);
     $("#inbox-count").textContent = $("#inbox-count-m").textContent = data.inbox || "";
+    if (window.updateNotifications) updateNotifications(data);
     S.fileKey = data.filekey; $("#signout").hidden = !data.remote;
     document.body.classList.toggle("waiting", data.inbox > 0);
     const box = $("#projects"); box.innerHTML = "";
@@ -428,7 +449,7 @@ async function refreshProjects() {
 }
 function markNav() {
   document.querySelectorAll(".navitem").forEach(a => a.classList.toggle("on",
-    (S.view?.pid && a.dataset.id === S.view.pid) || (S.view?.name === "inbox" && a.id === "nav-inbox")));
+    (S.view?.pid && a.dataset.id === S.view.pid) || (a.id && a.id === "nav-" + S.view?.name)));
   $("#inbox-btn").classList.toggle("on", S.view?.name === "inbox");
 }
 
@@ -446,7 +467,16 @@ async function route() {
     location.replace(p && p.project_id ? `#/p/${p.project_id}/pitches/${p.id}` : `#/inbox/${parts[1]}`);
     return;
   }
-  if (parts[0] === "p" && parts[1]) {
+  if (parts[0] === "activity" || parts[0] === "skills") {
+    const isActivity = parts[0] === "activity";
+    S.view = { name: parts[0] };
+    const top = el("div", "top"), body = el("div", "body");
+    top.style.paddingBottom = "22px";
+    top.append(el("h1", null, isActivity ? "Agent activity" : "Skills"));
+    app.append(top, body);
+    if (isActivity && window.activityView) activityView(body);
+    else if (!isActivity && window.skillManagerView) skillManagerView(body);
+  } else if (parts[0] === "p" && parts[1]) {
     if (!S.projects.length) await refreshProjects();
     const project = S.projects.find(p => p.id === parts[1]);
     if (!project) { app.append(el("p", "empty", "Unknown project.")); S.view = null; return markNav(); }
@@ -485,7 +515,7 @@ function projectView(app, project, tab, rest) {
   const body = el("div", "body");
   app.append(top, body);
 
-  const ctx = { pid, wt: localStorage.getItem("wt:" + pid), wts: [], onWt: [] };
+  const ctx = { pid, wt: localStorage.getItem("wt:" + pid), wts: [], onWt: [], loadWts };
   sel.onchange = () => { ctx.wt = sel.value; localStorage.setItem("wt:" + pid, ctx.wt); showWtInfo(); ctx.onWt.forEach(f => f()); };
   function showWtInfo() {
     const w = ctx.wts.find(w => w.id === ctx.wt); if (!w) return;
@@ -552,6 +582,7 @@ function worktreeBoard(body, ctx) {
     const rows = ctx.wts;
     title.textContent = error || rows.length + (rows.length === 1 ? " worktree" : " worktrees");
     if (!rows.length) return;
+    if (window.addWorktreeHealth) addWorktreeHealth(board, ctx);
     const max = key => Math.max(...rows.map(w => w[key] || 0));
     const sum = key => rows.reduce((n, w) => n + (w[key] || 0), 0);
     const disk = max("size") || 1, commits = Math.max(1, max("behind"), max("ahead"));
@@ -594,6 +625,7 @@ function worktreeBoard(body, ctx) {
         }
       }
       row.append(branch, size, sync);
+      if (window.decorateWorktree) decorateWorktree(row, w, ctx);
       list.append(row);
     }
   }
@@ -605,7 +637,7 @@ function worktreeBoard(body, ctx) {
 function pitchBoard(board, pid, focusId, title) {
   const waiting = el("span", "waiting-count");
   title.append(waiting);
-  const shown = {};
+  const shown = Object.create(null);
   let filter = "all";
   const chips = el("div", "chips");
   const pending = el("div"), decided = el("div");
@@ -628,10 +660,15 @@ function pitchBoard(board, pid, focusId, title) {
   function order() {
     const all = Object.values(shown);
     for (const [box, cmp] of [[pending, (a, b) => b.p.created.localeCompare(a.p.created)], [decided, SORTS[sortBy][1]]]) {
-      const want = all.filter(x => (box === decided) === !!x.decision).sort(cmp).map(x => x.el);
-      const have = [...box.querySelectorAll(":scope > .pitch")];
+      const sorted = all.filter(x => (box === decided) === !!x.decision).sort(cmp);
+      const want = (box === decided && window.groupRounds ? groupRounds(sorted, all) : sorted).map(x => x.el);
+      const have = [...box.children].filter(c => !c.classList.contains("empty"));
       // Only move cards when the order changed: moving a card would stop a clip that is playing.
-      if (want.length !== have.length || want.some((c, i) => c !== have[i])) want.forEach(c => box.append(c));
+      if (want.length !== have.length || want.some((c, i) => c !== have[i])) {
+        const wantSet = new Set(want);
+        have.forEach(c => { if (!wantSet.has(c)) c.remove(); });
+        want.forEach(c => box.append(c));
+      }
     }
   }
 
@@ -662,6 +699,10 @@ function pitchBoard(board, pid, focusId, title) {
     try { list = await api("/api/pitches" + (pid ? "?project=" + pid : "")); } catch (e) { return; }
     list.forEach(p => { p.kinds = [...new Set(p.options.map(o => o.kind))]; });
     for (const p of list) {
+      if (p.blind && p.decision && shown[p.id] && !shown[p.id].p.decision) {
+        shown[p.id].el.remove();
+        delete shown[p.id];
+      }
       if (!shown[p.id]) shown[p.id] = { el: renderPitch(p, !pid), kinds: p.kinds, p, decision: null };
       if (p.decision) markDone(p.id, p.decision);
     }
@@ -679,25 +720,33 @@ function pitchBoard(board, pid, focusId, title) {
     s.decision = d;
     const card = s.el; card.classList.add("done");
     card.querySelector(".ask")?.remove();
+    card.querySelector(".revise")?.remove();
+    const selected = d.selected || (d.approved ? [d.approved] : []);
+    const revision = d.action === "revise";
+    const summary = revision ? "Revisions requested" : selected.map(o => o.label).join(d.mode === "rank" ? " › " : ", ");
+    card.classList.toggle("revision", revision);
     card.querySelectorAll(".opt").forEach(x => {
-      x.classList.toggle("picked", x.dataset.id === d.approved.id);
-      x.setAttribute("aria-checked", String(x.dataset.id === d.approved.id));
+      const index = selected.findIndex(o => o.id === x.dataset.id);
+      x.classList.toggle("picked", index >= 0);
+      x.setAttribute("aria-checked", String(index >= 0));
+      x.querySelector(".tick").textContent = index >= 0 && d.mode === "rank" ? index + 1 : "";
       x.setAttribute("aria-disabled", "true");
       x.tabIndex = -1;
     });
-    const v = el("div", "verdict", "Approved ");
-    v.append(el("strong", null, d.approved.label));
+    const v = el("div", "verdict", revision ? "" : d.mode === "rank" ? "Ranking · " : "Approved · ");
+    v.append(el("strong", null, summary));
     if (d.feedback) v.append(el("q", null, d.feedback));
     card.append(v);
+    card.dispatchEvent(new CustomEvent("blenz:decided", { detail: d }));
     // Decided pitches fold into one compact row showing the pick. Click the row to look again.
     const mini = el("button", "mini"); mini.type = "button";
-    const pick = el("span", "mini-pick", d.approved.label);
-    const thumb = d.approved.kind === "image" && el("img", "mini-thumb");
+    const pick = el("span", "mini-pick", summary);
+    const thumb = d.approved?.kind === "image" && el("img", "mini-thumb");
     if (thumb) { thumb.src = `/pitchfile/${encodeURIComponent(id)}/${encodeURIComponent(d.approved.id)}`; thumb.alt = ""; }
     const copy = el("span", "mini-copy");
     copy.append(el("span", "mini-title", s.p.title), pick);
     const icons = {audio:"♫", video:"▷", text:"T", model:"◇"};
-    mini.append(thumb || el("span", "mini-thumb", icons[d.approved.kind] || "▧"), copy);
+    mini.append(thumb || el("span", "mini-thumb", revision ? "↻" : icons[d.approved?.kind] || "▧"), copy);
     if (!pid && s.p.project_name) mini.append(el("span", "ptag", s.p.project_name));
     mini.append(el("span", "mini-date", new Date(d.decided_at).toLocaleDateString(undefined, { month: "short", day: "numeric" })), el("span", "chev"));
     if (d.feedback) mini.title = "Your feedback: " + d.feedback;
@@ -705,26 +754,55 @@ function pitchBoard(board, pid, focusId, title) {
     mini.onclick = () => fold(card.classList.contains("collapsed"));
     card.prepend(mini);
     fold(id === focusId);
-    order();
   }
   function renderPitch(p, showProject) {
     const card = el("section", "pitch"); card.id = "pitch-" + p.id;
     const h = el("h3", null, p.title);
-    if (showProject && p.project_name) card.append(el("div", "ptag", p.project_name));
+    const context = [showProject && p.project_name, p.agent, p.branch, p.blind && !p.decision && "Blind review"].filter(Boolean);
+    if (context.length) card.append(el("div", "ptag", context.join(" · ")));
     card.append(h);
     if (p.question) card.append(el("p", "q", p.question));
+    const rank = p.mode === "rank", multi = rank || p.mode === "multiple";
+    if (multi) card.append(el("p", "q", rank ? "Select all options in order, favorite first. Tap again to remove a rank." : "Choose one or more options."));
     const opts = el("div", "opts"), ask = el("div", "ask");
     const fb = el("textarea"), send = el("button", "send", "Send to agent");
     fb.rows = 1;
     fb.placeholder = "Optional feedback for the agent";
     fb.setAttribute("aria-label", fb.placeholder);
-    opts.setAttribute("role", "radiogroup");
+    opts.setAttribute("role", multi ? "group" : "radiogroup");
     opts.setAttribute("aria-label", p.title);
     if (p.options.length === 2 && p.options.every(o => o.kind === "image")) opts.classList.add("images");
+    const revise = el("button", "chip revise", "Request revisions");
+    revise.type = "button";
+    revise.setAttribute("aria-pressed", "false");
     ask.append(fb, send);
-    let picked = null;
+    const picked = [];
+    let revising = false;
+    function updateChoice() {
+      opts.querySelectorAll(".opt").forEach(x => {
+        const i = picked.findIndex(o => o.id === x.dataset.id);
+        x.classList.toggle("picked", i >= 0);
+        x.setAttribute("aria-checked", String(i >= 0));
+        x.querySelector(".tick").textContent = rank && i >= 0 ? i + 1 : "";
+      });
+      revise.setAttribute("aria-pressed", String(revising));
+      revise.textContent = revising ? "Cancel revision request" : "Request revisions";
+      fb.placeholder = revising ? "What should the next round change?" : "Optional feedback for the agent";
+      fb.setAttribute("aria-label", fb.placeholder);
+      fb.required = revising;
+      send.textContent = revising ? "Send revisions" : rank ? "Send ranking (" + picked.length + "/" + p.options.length + ")"
+        : multi ? "Send " + picked.length + " picks" : picked[0]?.label.length <= 32 ? "Send “" + picked[0].label + "”" : "Send to agent";
+      ask.classList.toggle("show", revising || !!picked.length);
+      send.disabled = !revising && (rank ? picked.length !== p.options.length : !picked.length);
+    }
+    revise.onclick = () => {
+      revising = !revising;
+      picked.length = 0;
+      updateChoice();
+      if (revising) fb.focus();
+    };
     for (const o of p.options) {
-      const t = el("div", "opt"); t.dataset.id = o.id; t.tabIndex = 0; t.setAttribute("role", "radio");
+      const t = el("div", "opt"); t.dataset.id = o.id; t.tabIndex = 0; t.setAttribute("role", multi ? "checkbox" : "radio");
       const lab = el("div", "label", o.label);
       if (o.current) lab.append(el("span", "badge", "current"));
       t.setAttribute("aria-checked", "false");
@@ -739,25 +817,40 @@ function pitchBoard(board, pid, focusId, title) {
       } else t.append(media);
       t.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target === t) { e.preventDefault(); t.click(); } });
       t.addEventListener("click", e => {
-        if (card.classList.contains("done") || e.target.closest("audio,video,a,model-viewer,pre")) return;
-        opts.querySelectorAll(".opt").forEach(x => { x.classList.remove("picked"); x.setAttribute("aria-checked", "false"); });
-        t.classList.add("picked"); t.setAttribute("aria-checked", "true"); picked = o;
-        send.textContent = o.label.length <= 32 ? "Send “" + o.label + "”" : "Send to agent";
-        ask.classList.add("show");
-        if (!touch.matches) fb.focus(); // on a phone the keyboard would cover the options
+        if (card.classList.contains("done") || e.target.closest("audio,video,a,model-viewer,pre,button,input,select,textarea")) return;
+        revising = false;
+        const index = picked.indexOf(o);
+        if (!multi) picked.splice(0, picked.length, o);
+        else if (index < 0) picked.push(o);
+        else picked.splice(index, 1);
+        updateChoice();
+        if (!multi && !touch.matches) fb.focus(); // on a phone the keyboard would cover the options
       });
       opts.append(t);
     }
+    const actions = el("div", "pitch-tools");
+    card.append(opts, actions, ask);
+    if (window.addComparison) addComparison(actions, p);
+    if (!p.decision) actions.append(revise);
+    const annotations = window.addAnnotations ? addAnnotations(card, p) : null;
+    if (window.addUIReview) addUIReview(card, p);
+    if (window.addInsights) addInsights(card, p);
     send.onclick = async () => {
-      if (!picked) return;
+      if (revising && !fb.value.trim()) { fb.value = ""; fb.reportValidity(); return; }
+      if (send.disabled) return;
+      const body = { pitch_id: p.id, feedback: fb.value, annotations: annotations?.() || [] };
+      if (revising) body.action = "revise";
+      else if (multi) body.option_ids = picked.map(o => o.id);
+      else body.option_id = picked[0].id;
       send.disabled = true;
       try {
         const d = await api("/api/decide", { method: "POST", headers: { "Content-Type": "application/json", "X-Blenz": "1" },
-          body: JSON.stringify({ pitch_id: p.id, option_id: picked.id, feedback: fb.value }) });
-        markDone(p.id, d); applyFilter(); refreshProjects();
+          body: JSON.stringify(body) });
+        if (p.blind) await poll();
+        else { markDone(p.id, d); order(); applyFilter(); }
+        refreshProjects();
       } catch (e) { alert("Could not send: " + e.message + ". Check that Project Blenz is still running, then try again."); send.disabled = false; }
     };
-    card.append(opts, ask);
     return card;
   }
   every(2000, poll);
@@ -982,6 +1075,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && document.b
 phone.addEventListener("change", () => { setDrawer(false); document.querySelector(".body.viewing")?.classList.remove("viewing"); });
 // Back from an asset opened on a phone: show the list again.
 window.addEventListener("popstate", () => { if (document.querySelector(".body.viewing") && S.unview) S.unview(); });
+if (window.setupNotifications) setupNotifications($("#alerts"));
 setDrawer(false);
 
 window.addEventListener("hashchange", route);

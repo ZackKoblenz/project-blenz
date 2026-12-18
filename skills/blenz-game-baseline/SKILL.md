@@ -1,17 +1,51 @@
 ---
 name: blenz-game-baseline
-description: House style and rules for game work. Load it BEFORE writing any game text - NPC dialogue, barks, item or lore notes, letters, signs, UI copy, itch.io or Steam store pages, character sheets - because default writing breaks its rules (no winking tag lines, show don't tell, American English, month-first dates) and the result gets rejected. Also load it before starting, scoping or planning a game or game jam, spawning subagents to build game systems, or reviewing game dialogue or code, in any engine (Godot, Unity, Unreal, web). Covers fun-first priorities, how agents split and verify work, asset approval and docs that need a visual page. Pitching options to the owner is covered by the project-blenz skill. Not for non-game writing or general programming questions.
+description: House style and universal rules for game work, plus opt-in genre profiles (horror, action, cozy/puzzle, narrative/sim). Load it BEFORE writing any game text - NPC dialogue, barks, item or lore notes, letters, signs, UI copy, itch.io or Steam store pages, character sheets - because default writing breaks its rules (no winking tag lines, show don't tell, American English, month-first dates) and the result gets rejected. Also load it before starting, scoping or planning a game or game jam, spawning subagents to build game systems, or reviewing game dialogue or code, in any engine (Godot, Unity, Unreal, web). Covers fun-first priorities, how agents split and verify work, debug tools, asset approval, docs that need a visual page, and genre profiles in references/profiles/. Pitching options to the owner is covered by the project-blenz skill. Not for non-game writing or general programming questions.
 ---
 
 # Game baseline
 
-These are the owner's standing preferences, learned across real projects. Treat them as the
-default for every game. A project's own instructions (AGENTS.md, CLAUDE.md or equivalent), design doc or the owner's direct words win
-over this file when they disagree.
+These are the owner's standing universal rules for game work, learned across real projects. Treat
+them as the default for every game. Precedence when rules disagree:
 
-When you start a new game, copy the parts that apply into the project's agent instructions (or point to
-this skill from it) and create a canon doc for the story (see "Canon doc" below). When you brief
-a subagent, paste the sections it needs; subagents do not inherit this skill.
+1. The owner's direct words
+2. The project's own instructions (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md` or equivalent), `blenz-profile.md`, or design doc
+3. Any active genre profile in `references/profiles/`
+4. The universal defaults in this file
+
+When you start a new game, copy the parts that apply into the project's agent instructions (or point
+to this skill from it), declare a genre profile if one fits, and create a canon doc for the story
+(see "Canon doc" below). When you brief a subagent, paste the sections it needs (including any
+active profile); subagents do not inherit skills.
+
+## Project profiles
+
+Genre-specific creative and design defaults live outside this file so non-horror games do not
+inherit horror assumptions.
+
+Available profiles:
+- [references/profiles/horror.md](references/profiles/horror.md) — chase/threat rules, looping levels, checkpoints, gore boundaries, sincere dread
+- [references/profiles/action.md](references/profiles/action.md) — responsive controls, telegraphs, enemy roles, fast restarts, combat debug
+- [references/profiles/cozy-puzzle.md](references/profiles/cozy-puzzle.md) — reversible mistakes, teach-by-play, rule consistency, puzzle debug
+- [references/profiles/narrative-sim.md](references/profiles/narrative-sim.md) — explicit story state, grounded consequences, voice discipline, timeline debug
+
+**How to select a profile:**
+1. Check the project root for `blenz-profile.md`, or a `Profile:` / `Genre profile:` line in the
+   project's agent instruction file (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, or equivalent) or game
+   design doc.
+2. If one or more profiles are declared (for example `horror` or `narrative-sim, horror`), read the
+   matching file(s) in `references/profiles/` and apply them alongside this file.
+3. **If no profile is declared, default to the universal rules in this file only.** Do not apply
+   horror or other genre defaults unless declared or requested. When starting a new project that
+   clearly fits a profile, propose adding `blenz-profile.md` (or a line in the project's agent
+   instructions) and confirm with the owner.
+
+Minimal `blenz-profile.md` example at project root:
+
+```markdown
+Profile: horror
+Notes: First-person stealth; checkpoints at safe rooms.
+```
 
 ## 1. Priorities
 
@@ -42,13 +76,14 @@ memos, ending text, UI copy and the store page.
 ### Say it straight
 
 The habit the owner hates: a line states something ordinary, then adds a tag that winks at the
-horror (or the joke) or tells the reader to notice it. It reads as trying too hard, or as
+twist, joke, or genre, or tells the reader to notice it. It reads as trying too hard, or as
 treating the player as too stupid to work it out.
 
 - Say the plain thing and stop. "Feed the reindeer." The empty stall does the work.
 - Cut tags like "Probably.", "Don't ask.", "Don't think about it.", "...anyway.", "if you know what
   I mean", a knowing "right?". Read the line again without the tag; it is nearly always better.
-- Institutions, tapes, memos and managers are sincere. They do not know they are in a horror game.
+- Characters, institutions, tapes, memos and managers are sincere. They do not know they are in a
+  game or a genre piece.
 - **The test:** would this person say this, to this listener, if nobody else were reading? If the
   line only works as a nod to the audience, cut it.
 - A character may still be funny in their own voice, for their own reasons (a scared kid joking
@@ -83,7 +118,7 @@ and UI pop-ups for story. For HUD, menus, prompts, subtitles and settings, load 
 ### Characters
 
 Give every named character a character sheet (canon traits with quotes, what others say about
-them, personality, fear, habits, arc, feature hooks). Mark what is canon (in the game) and what is
+them, personality, fears or wants, habits, arc, feature hooks). Mark what is canon (in the game) and what is
 proposed. Use the sheet when writing new lines for them.
 
 ### Canon doc
@@ -102,7 +137,7 @@ Update it when the owner decides something. The owner's decisions go in with the
 - **Verify before reporting done.** Run the engine's import and the headless tests; new systems
   get a small headless test scene. Quote the pass/fail lines. For Godot:
   `godot --headless --path . --import` (no ERROR lines) and `godot --headless --path . res://tests/<test>.tscn`.
-- **Be honest about limits.** You cannot judge feel, fear, audio mix or looks headlessly. Say what
+- **Be honest about limits.** You cannot judge feel, pacing, tone, audio mix or looks headlessly. Say what
   needs a human playtest; never claim it. Use the project's screenshot tool when there is one.
 - **Three screenshots for anything visible.** When a change adds or changes something the player
   can see in the game (a model, level, light, effect, HUD, menu, debug view), render three example
@@ -123,10 +158,10 @@ testing gets slow.
 - **Defaults, always present:** god mode (nothing can hurt or catch the player), noclip (fly
   through walls), and speed modifiers (player move speed and game time scale).
 - **Debug views, always present:** a hitbox toggle that draws every entity's collision shapes
-  (bodies and trigger areas in different colors) and its catch or attack radius, and an eyes
-  toggle that draws each entity's eye point, facing line and sight cone (its real range and
-  angle). Draw them through walls, only near the camera, and add new entities to them as they
-  are built.
+  (bodies and trigger areas in different colors) and its interaction, catch, or attack radius. For
+  games with AI vision or detection, also include an eyes toggle that draws each entity's eye point,
+  facing line and sight cone (its real range and angle). Draw overlays through walls, only near the
+  camera, and add new entities to them as they are built.
 - **Reassess with every feature.** When a feature lands, ask what a tester needs to reach it,
   trigger it, skip it or see its state, and add that command: jump to a level, day or checkpoint;
   spawn or freeze an enemy; give an item; finish or reset a task; show hidden state (AI target,
@@ -162,15 +197,3 @@ design doc, character sheets, report), also make a matching visual HTML page nex
 (`docs/NAME.html`): cards, color, drawings, timelines, little at a glance. Publish it as an
 artifact when an artifact tool is available, and give both the file path and the link. This
 applies to docs, not code or config.
-
-## 8. Defaults for horror games
-
-Use these unless the game's design says otherwise, and confirm them with the owner early:
-
-- One enemy chases. Others threaten in other ways (grab and hold, throw, track) so the player
-  reads each threat by its rule.
-- Levels loop: every room has at least two exits, so the player is never cornered, always chased.
-- A catch sends the player to a checkpoint, not to the start.
-- Gore is allowed on adult characters to make the player feel guilt; cut away from lingering
-  close-ups. Children are never shown hurt or as bodies. Every gore asset gets a human look.
-- The store page carries content warnings that match.

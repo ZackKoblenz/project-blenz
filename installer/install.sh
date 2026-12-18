@@ -18,7 +18,7 @@ case "$target" in
   b|B|both) roots=".claude .agents" ;;
   *) echo "Use sh install.sh [claude|shared|both]" >&2; exit 1 ;;
 esac
-game_skills="blenz-game-baseline blenz-game-ui blenz-game-audio blenz-game-assets"
+game_skills="blenz-game-baseline blenz-game-ui blenz-game-audio blenz-game-assets blenz-game-playtesting blenz-game-performance blenz-game-narrative blenz-game-release blenz-project-management"
 
 install_skill() {
   if [ -e "$dest/$1" ]; then
@@ -34,12 +34,17 @@ install_skill() {
 installed="project-blenz"
 
 echo
-echo "The Blenz game skills are optional house rules for making games:"
-echo "  blenz-game-baseline  house rules for game work: fun first, dialogue, how agents split work"
-echo "  blenz-game-ui        HUDs, prompts, subtitles and menus"
-echo "  blenz-game-audio     loudness, mixing, scare cues, measuring levels"
-echo "  blenz-game-assets    how art and models are made, checked and approved"
-printf "Install them too? [A]ll four, [n]one, or [p]ick one by one (A/n/p) "
+echo "The optional Blenz skills cover game craft and multi-agent workflows:"
+echo "  blenz-game-baseline       universal game rules and genre profiles"
+echo "  blenz-game-ui             HUDs, prompts, subtitles, safe areas and menus"
+echo "  blenz-game-audio          loudness, mixing, analyzer and scare cues"
+echo "  blenz-game-assets         3D/image inspection, budgets and approvals"
+echo "  blenz-game-playtesting    automated playtest scenarios and bug reports"
+echo "  blenz-game-performance    frame times, draw calls, VRAM budgets and A/B"
+echo "  blenz-game-narrative      canon, character voice, continuity and dialogue"
+echo "  blenz-game-release        export preflight, leak scans and changelogs"
+echo "  blenz-project-management  agent coordination, worktrees and live status"
+printf "Install them too? [A]ll nine, [n]one, or [p]ick one by one (A/n/p) "
 read -r choice || choice=a
 for g in $game_skills; do
   take=no

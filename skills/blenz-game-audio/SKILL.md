@@ -44,6 +44,10 @@ You cannot hear the mix. Measure everything, report numbers, and ask the owner t
 
 ## 3. Measure, don't guess
 
+- Run `python scripts/analyze_audio.py <file>` (pass `--loop` for looping audio) on every generated
+  or edited sound to measure duration, peak/RMS dBFS, approximate LUFS, crest factor, clipping,
+  leading/trailing silence (-60 dBFS), and loop seam jump (> -35 dBFS flags a click risk). Uses
+  Python 3 stdlib for WAV; decodes OGG/MP3/FLAC automatically when `ffmpeg` is on `PATH`.
 - Keep a **level table** of every sound file: peak, mean, length, every place it plays and the
   gain it plays at. Generate it with a script, never by hand.
 - Before a mix pass, snapshot the table named with game version, date and commit
@@ -97,8 +101,12 @@ You cannot hear the mix. Measure everything, report numbers, and ask the owner t
 
 ## 8. Checking audio work
 
-- Run the project's audio test and the level-table script. Quote peak, RMS and over-range
-  counts.
+- Run `python scripts/analyze_audio.py <file>` (with `--loop` for loops) on every generated or
+  edited audio file, plus the project's audio test and level-table script. Quote peak, RMS,
+  approximate LUFS, and clipped sample counts.
+- When pitching audio options on the Project Blenz board, attach the script's `metrics` object
+  directly to each option's `"metrics"` field so loudness, peak, clipping, silence, and loop
+  quality appear on the option card, and surface any items from `warnings` in the pitch notes.
 - Say what needs a human listen and at what volume. Never claim a sound is scary, clear or
   balanced: you can't hear it.
 - Report: files changed, measured levels before and after, candidates waiting for approval.

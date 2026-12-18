@@ -8,11 +8,16 @@ $ErrorActionPreference = "Stop"
 $src = Join-Path $PSScriptRoot "skills"
 $snippets = Join-Path $PSScriptRoot "snippets"
 $skills = @(
-    [pscustomobject]@{ Name = "project-blenz";       Hint = "pitch board and project hub, always installed"; On = $true; Locked = $true },
-    [pscustomobject]@{ Name = "blenz-game-baseline"; Hint = "game rules: fun first, dialogue, agent teamwork"; On = $true; Locked = $false },
-    [pscustomobject]@{ Name = "blenz-game-ui";       Hint = "HUDs, prompts, subtitles and menus"; On = $true; Locked = $false },
-    [pscustomobject]@{ Name = "blenz-game-audio";    Hint = "loudness, mixing and scare cues"; On = $true; Locked = $false },
-    [pscustomobject]@{ Name = "blenz-game-assets";   Hint = "making, checking and approving art and models"; On = $true; Locked = $false }
+    [pscustomobject]@{ Name = "project-blenz";            Hint = "pitch board and project hub, always installed"; On = $true; Locked = $true },
+    [pscustomobject]@{ Name = "blenz-game-baseline";      Hint = "universal game rules and genre profiles"; On = $true; Locked = $false },
+    [pscustomobject]@{ Name = "blenz-game-ui";            Hint = "HUDs, prompts, subtitles, safe areas and menus"; On = $true; Locked = $false },
+    [pscustomobject]@{ Name = "blenz-game-audio";         Hint = "loudness, mixing, analyzer and scare cues"; On = $true; Locked = $false },
+    [pscustomobject]@{ Name = "blenz-game-assets";        Hint = "3D/image inspection, budgets and approvals"; On = $true; Locked = $false },
+    [pscustomobject]@{ Name = "blenz-game-playtesting";   Hint = "automated playtest scenarios and bug reports"; On = $true; Locked = $false },
+    [pscustomobject]@{ Name = "blenz-game-performance";   Hint = "frame times, draw calls, VRAM budgets and A/B"; On = $true; Locked = $false },
+    [pscustomobject]@{ Name = "blenz-game-narrative";     Hint = "canon, character voice, continuity and dialogue"; On = $true; Locked = $false },
+    [pscustomobject]@{ Name = "blenz-game-release";       Hint = "export preflight, leak scans and changelogs"; On = $true; Locked = $false },
+    [pscustomobject]@{ Name = "blenz-project-management"; Hint = "agent coordination, worktrees and live status"; On = $true; Locked = $false }
 )
 $question = "Which skills should be installed?"
 $agents = @(

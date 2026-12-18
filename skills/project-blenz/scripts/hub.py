@@ -341,8 +341,9 @@ class Hub:
                 write_json(STATE / "sizes.json", self.sizes)
 
     def files(self, pid, wtid):
-        path = self.worktree(pid, wtid)["path"]
+        return self.path_files(self.worktree(pid, wtid)["path"])
 
+    def path_files(self, path):
         def make():
             items = []
             for rel in set((git(path, "ls-files", "-z", "-co", "--exclude-standard") or "").split("\0")):
@@ -354,13 +355,13 @@ class Hub:
                         continue
                     items.append({"path": rel, "kind": kind, "size": st.st_size, "mtime": st.st_mtime})
             return sorted(items, key=lambda f: f["path"].lower())
-        return self.cached(("files", pid, wtid), 15, make)
+        return self.cached(("files", norm(path)), 15, make)
 
     def all_docs(self, pid):
         """The newest copy of every doc across all of a project's worktrees."""
-        wts = self.worktrees(pid)
+        wts = self.worktrees(pid)  # pool tasks below must not call worktrees(): it uses the pool too
         newest = {}
-        for w, files in zip(wts, self.pool.map(lambda w: self.files(pid, w["id"]), wts)):
+        for w, files in zip(wts, self.pool.map(lambda w: self.path_files(w["path"]), wts)):
             for f in files:
                 if f["kind"] != "doc":
                     continue

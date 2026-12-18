@@ -578,8 +578,9 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def end_headers(self):
-        # Keeps file keys in URLs from leaking to other sites through links in docs.
-        self.send_header("Referrer-Policy", "no-referrer")
+        # Keeps file keys in URLs from leaking to other sites through links in docs. Not
+        # "no-referrer": with that, browsers send "Origin: null" and the sign-in form fails.
+        self.send_header("Referrer-Policy", "same-origin")
         super().end_headers()
 
     def host_ok(self):
@@ -636,6 +637,7 @@ class Handler(BaseHTTPRequestHandler):
         # A form post, so no X-Blenz header; checking Origin stops other sites signing you in.
         host = self.headers.get("Host", "")
         if self.headers.get("Origin") not in ("http://" + host, "https://" + host):
+            self.log_message("sign-in refused: Origin %r, Host %r", self.headers.get("Origin"), host)
             return self.send_error(403)
         length = min(int(self.headers.get("Content-Length", 0)), 4096)
         form = urllib.parse.parse_qs(self.rfile.read(length).decode("utf-8", "replace"))

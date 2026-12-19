@@ -1,6 +1,6 @@
 ---
 name: blenz-game-baseline
-description: House style and universal rules for game work, plus opt-in genre profiles (horror, action, cozy/puzzle, narrative/sim). Load it BEFORE writing any game text - NPC dialogue, barks, item or lore notes, letters, signs, UI copy, itch.io or Steam store pages, character sheets - because default writing breaks its rules (no winking tag lines, show don't tell, American English, month-first dates) and the result gets rejected. Also load it before starting, scoping or planning a game or game jam, spawning subagents to build game systems, or reviewing game dialogue or code, in any engine (Godot, Unity, Unreal, web). Covers fun-first priorities, how agents split and verify work, debug tools, asset approval, docs that need a visual page, and genre profiles in references/profiles/. Pitching options to the owner is covered by the project-blenz skill. Not for non-game writing or general programming questions.
+description: House style and universal rules for game work, plus opt-in genre profiles (horror, action, cozy/puzzle, narrative/sim). Load it BEFORE writing any game text - NPC dialogue, barks, item or lore notes, letters, signs, UI copy, itch.io or Steam store pages, character sheets - because default writing breaks its rules (no winking tag lines, show don't tell, American English, month-first dates) and the result gets rejected. Also load it before starting, scoping or planning a game or game jam, spawning subagents to build game systems, or reviewing game dialogue or code, in any engine (Godot, Unity, Unreal, web). Covers fun-first priorities, controller support, how agents split and verify work, debug tools, asset approval, docs that need a visual page, and genre profiles in references/profiles/. Pitching options to the owner is covered by the project-blenz skill. Not for non-game writing or general programming questions.
 ---
 
 # Game baseline
@@ -197,3 +197,21 @@ design doc, character sheets, report), also make a matching visual HTML page nex
 (`docs/NAME.html`): cards, color, drawings, timelines, little at a glance. Publish it as an
 artifact when an artifact tool is available, and give both the file path and the link. This
 applies to docs, not code or config.
+
+## 8. Controller support
+
+Every game supports a standard gamepad (Xbox, PlayStation, Steam Deck / Switch layouts) alongside
+mouse and keyboard from the first playable build, unless the owner explicitly scopes a game as
+mouse-only or keyboard-only.
+
+- **Full coverage:** Gameplay movement, camera/aim, interactions, pause, settings, and every menu
+  must be playable start-to-finish on a controller with no mouse fallback required.
+- **Analog feel:** Apply a radial stick deadzone (about 0.15–0.20) so worn sticks do not drift, and
+  keep look/aim sensitivity tunable in settings.
+- **Prompts match the active device:** Swap on-screen button glyphs automatically between controller
+  and keyboard/mouse based on the last real input received.
+- **Clean disconnect:** If the active controller disconnects mid-play, pause the game cleanly
+  instead of letting the player die or soft-lock.
+- **Separate UI input modes:** Controller UI navigation and mouse/keyboard UI input are separate
+  systems. Do not let keyboard keys drive or interact with controller menu focus—see
+  `blenz-game-ui` for the exact menu separation rules.

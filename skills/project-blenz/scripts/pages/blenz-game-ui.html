@@ -91,6 +91,7 @@
           <ul class="list">
             <li><b>Zero nag prompts:</b> look ray passes through unusable objects&mdash;no "Not yet", "Needs X", or "Locked" prompts; interact prompt sits ~140 px below a ~20 px crosshair at 1280&times;720.</li>
             <li><b>Subtitle &amp; HUD discipline:</b> max 2 subtitle lines (third bumps oldest with ~0.6 s fade), deduplicated repeats, speaker names, and one contextual prompt at a time.</li>
+            <li><b>Controller-ready &amp; separated UI inputs:</b> menus support full gamepad navigation (clear focus graph, zero hover-only traps) while keeping controller and mouse/keyboard strictly separate&mdash;keyboard keys never drive or mutate controller menu focus.</li>
             <li><b>Safe-area math:</b> 80 px left/right and 64 px top/bottom title-safe margin on 1280&times;720; <code>ui_audit.py</code> computes 5% action-safe and 10% title-safe bounds for every capture.</li>
             <li><b>Automated audit warnings:</b> flags captures below 1280&times;720, non-standard aspect ratios, odd-pixel fractional scaling, missing target presets, and WCAG contrast below 4.5:1 (AA normal) or 3.0:1 (AA large).</li>
           </ul>

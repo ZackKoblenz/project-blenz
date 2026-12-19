@@ -1,6 +1,6 @@
 ---
 name: blenz-game-ui
-description: House rules for game UI and presentation - HUD layout, interaction prompts, subtitles, menus, fonts and in-world (diegetic) UI. Load it BEFORE designing, building, reviewing or changing any game HUD, menu, settings screen, prompt, subtitle, pop-up, quest/job display, font choice or screen effect, in any engine, because default game UI habits (floating labels, "Not yet" prompts, crowded HUDs) break these rules. Use with blenz-game-baseline. Not for websites or app UI.
+description: House rules for game UI and presentation - HUD layout, interaction prompts, subtitles, menus, controller support with strict controller vs mouse/keyboard input separation, fonts and in-world (diegetic) UI. Load it BEFORE designing, building, reviewing or changing any game HUD, menu, settings screen, prompt, subtitle, pop-up, quest/job display, font choice or screen effect, in any engine, because default game UI habits (floating labels, "Not yet" prompts, crowded HUDs, keyboard keys wired into controller menu focus) break these rules. Use with blenz-game-baseline. Not for websites or app UI.
 ---
 
 # Game UI
@@ -74,7 +74,30 @@ smallest and largest supported window sizes.
 - Cards, stamps and tags tilt a little to feel hand-placed. In Godot, containers zero a child's
   rotation every sort: reapply the tilt in the container's `sort_children` signal.
 
-## 8. Checking UI work
+## 8. Controller support and input separation
+
+Build every menu, settings screen, modal, and HUD with controllers in mind from the start, while
+keeping controller UI navigation and mouse/keyboard UI input **strictly separate**.
+
+- **Design menus for controllers:** Every focusable control needs a clear focus ring/state, a
+  predictable D-pad/left-stick focus graph (no dead ends or unreachable controls), standard
+  confirm/back bindings (A/Cross to confirm, B/Circle to cancel/back, LB/RB for tabs), and zero
+  hover-only interactions.
+- **Treat controller and mouse/keyboard as separate UI inputs:** Maintain two clean, independent
+  input paths—one for controller navigation, one for mouse/keyboard. Never merge them into a single
+  shared menu-navigation pipeline.
+- **Keyboards must NOT interact with controller menu support:** Do not bind keyboard keys (Arrow
+  keys, WASD, Tab, Enter, Space, etc.) into the controller menu focus graph, and do not let
+  keyboard events move, trigger, or mutate controller focus state. Letting keyboard input poke at
+  controller menu navigation complicates focus management and causes dual-highlight states, ghost
+  focus, stuck selections, and modal bugs.
+- **Clean mode switching:** When gamepad input arrives, activate controller UI mode (show focus
+  indicator, hide or park the mouse cursor). When mouse movement, clicks, or keyboard input arrives,
+  switch to mouse/keyboard UI mode (clear controller focus highlight, show cursor) without
+  forwarding keyboard events into the controller focus system. (A universal Escape / Start pause
+  toggle is fine as long as it does not drive controller focus traversal.)
+
+## 9. Checking UI work
 
 - Send the owner three in-game screenshots of every visible UI change (see `blenz-game-baseline`).
 - You cannot judge looks headlessly. Use the project's screenshot tool (render the real level or

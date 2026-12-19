@@ -34,7 +34,7 @@ jobs:
           home=$(mktemp -d) && mkdir -p "$home/.claude"
           cd "$(mktemp -d)" && unzip -q "$GITHUB_WORKSPACE/dist/site/project-blenz.zip"
           printf 'a\ny\n' | HOME="$home" sh project-blenz/install.sh both
-          for s in project-blenz blenz-game-baseline blenz-game-ui blenz-game-audio blenz-game-assets; do
+          for s in project-blenz blenz-game-baseline blenz-game-ui blenz-game-audio blenz-game-assets blenz-game-playtesting blenz-game-performance blenz-game-narrative blenz-game-release blenz-project-management; do
             test -f "$home/.claude/skills/$s/SKILL.md"
             cmp "$home/.claude/skills/$s/SKILL.md" "$home/.agents/skills/$s/SKILL.md"
             grep -q "$s" "$home/.claude/CLAUDE.md"

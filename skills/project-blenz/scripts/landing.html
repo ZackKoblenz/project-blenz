@@ -136,7 +136,7 @@ textarea{width:100%;min-height:64px;background:var(--ink);border:1px solid var(-
 .list li b{color:var(--paper)}
 .list li::before{content:"";position:absolute;left:4px;top:.55em;width:10px;height:10px;border-radius:3px;background:var(--gold)}
 
-.skills{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:30px}
+.skills{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:30px}
 .skill{background:var(--deck);border-radius:16px;padding:20px;border:1px solid var(--rule)}
 .skill code{color:var(--gold);font-size:14px}
 .skill p{color:var(--mist);font-size:15px;margin:8px 0 0}
@@ -187,16 +187,16 @@ footer .wrap{display:flex;gap:20px;flex-wrap:wrap;align-items:center;padding-blo
 <nav><div class="wrap">
   <a class="brand" href="#top"><span class="lamp" aria-hidden="true"></span>Project Blenz</a>
   <a class="back" href="/" hidden>Back<span> to your projects</span></a>
-  <a href="#how">How it works</a><a href="#features">Features</a><a href="#start">Quick start</a><a href="#faq">FAQ</a>
+  <a href="#how">How it works</a><a href="#features">Features</a><a href="#skills">Skills</a><a href="#start">Quick start</a><a href="#faq">FAQ</a>
 </div></nav>
 
 <header id="top" class="wrap hero">
   <div>
     <div class="eyebrow">Project Blenz for coding agents</div>
     <h1>Compare game assets <em>side by side.</em></h1>
-    <p class="lead">Spin models, play sounds, and review artwork in one local inbox. Send your pick and feedback straight back to your agent.</p>
+    <p class="lead">Spin models, play sounds, annotate screenshots, and request revisions in one local review hub. Send your pick and notes straight back to your agent.</p>
     <div class="cta"><a class="btn gold dl" href="project-blenz.zip">Download installer ↓</a><a class="btn line" href="#audio">Try audio</a></div>
-    <p class="small dlnote">Free for Windows, macOS and Linux. Works with Codex, Claude Code and compatible local agents.</p>
+    <p class="small dlnote">Free for Windows, macOS and Linux. Works with Claude Code, Codex, Gemini CLI, OpenCode and compatible local agents.</p>
   </div>
   <div class="showcase" id="models">
     <h3>Workshop door <span>3D</span></h3>
@@ -226,12 +226,12 @@ footer .wrap{display:flex;gap:20px;flex-wrap:wrap;align-items:center;padding-blo
 <section id="features" class="band"><div class="wrap">
   <h2>What you get</h2>
   <div class="feats">
-    <div class="feat"><h3>A pitch board that plays everything</h3><p>Audio and video play in the page, one clip at a time, so A/B listening is easy. Images show full size, .glb and .gltf models spin in a 3D viewer, and text options show the text.</p></div>
-    <div class="feat"><h3>"Keep what we have" is one click</h3><p>The asset you ship today sits next to the new candidates, marked current, so you never approve a change just because it is new.</p></div>
-    <div class="feat"><h3>One inbox across projects</h3><p>Waiting pitches come first. Expand any decision to see the original options and your notes.</p></div>
-    <div class="feat"><h3>Docs you can read</h3><p>Every .md and .html file in the project, rendered in the page and sorted into folders. You see the newest copy of each doc across all worktrees, or tick a box to see one worktree.</p></div>
-    <div class="feat"><h3>An asset browser</h3><p>Audio, video, images, models and text, in collapsible folders with search. Click a file to play or view it.</p></div>
-    <div class="feat"><h3>One hub for your agents</h3><p>Open the hub or pitch from a Git project to add it. Blenz also finds projects in Claude Code history.</p></div>
+    <div class="feat"><h3>Side-by-side comparison mode</h3><p>Image wipe sliders, synchronized 3D model cameras, and synced A/B audio switching. Toggle UI safe-area, aspect-ratio, grayscale and colorblind overlays on screenshots.</p></div>
+    <div class="feat"><h3>Revisions, multi-select, ranking &amp; blind review</h3><p>Reject all options and request another round with notes, pick multiple winners, rank options in order, or run blind comparisons that hide labels until you decide.</p></div>
+    <div class="feat"><h3>Pin annotations &amp; round history</h3><p>Click any screenshot to drop numbered pins with feedback. Multi-round pitches group into one expandable timeline so you see how an asset evolved.</p></div>
+    <div class="feat"><h3>Automatic quality metrics</h3><p>Pitch cards show audio loudness, clipping and loop quality, 3D triangle counts and VRAM estimates, UI contrast, and frame-time deltas right beside each option.</p></div>
+    <div class="feat"><h3>Agent activity &amp; skill manager</h3><p>Track which agents are running, waiting on decisions, or finished across branches. Inspect installed skills and hub settings across Claude Code and shared agents.</p></div>
+    <div class="feat"><h3>Docs, assets, alerts &amp; phone access</h3><p>Browse rendered .md and .html docs across worktrees, search assets, opt into browser alerts when pitches arrive, and review from your phone over Tailscale or LAN with a login.</p></div>
   </div>
 </div></section>
 
@@ -246,6 +246,7 @@ footer .wrap{display:flex;gap:20px;flex-wrap:wrap;align-items:center;padding-blo
       <h3>Workshop door sound</h3>
       <p class="q">The player opens this door a lot. Which latch should it use?</p>
       <div class="opts" role="radiogroup" aria-label="Door sound options" id="opts"></div>
+      <div style="margin-top:12px;display:flex;justify-content:flex-end"><button class="play" type="button" id="revise-demo" aria-pressed="false">Request revisions</button></div>
       <div class="ask" id="ask" hidden>
         <label for="fb" id="asklabel">Any feedback?</label>
         <textarea id="fb" placeholder="Optional. The agent reads this with your pick."></textarea>
@@ -262,8 +263,8 @@ footer .wrap{display:flex;gap:20px;flex-wrap:wrap;align-items:center;padding-blo
     <h2>Run ten agents. Know where each one is.</h2>
     <p class="lead">Parallel agents mean parallel worktrees, and they pile up. Project Blenz lists every worktree in a project with its branch, its size on disk and how far it is ahead of or behind its remote branch.</p>
     <ul class="list">
-      <li><b>See what eats your disk.</b> Every checkout is a full copy of the game. Sizes are measured in the background and added up.</li>
-      <li><b>Spot stale branches.</b> A worktree 180 commits behind needs a rebase before its agent's work can land.</li>
+      <li><b>See what eats your disk.</b> Every checkout is a full copy of the game. Sizes are measured in the background and reclaimable space is totaled automatically.</li>
+      <li><b>Spot merged and stale branches.</b> Filter by merged, stale or dirty worktrees and remove clean, reclaimable checkouts with explicit confirmation.</li>
       <li><b>Spot unpushed work.</b> Commits ahead of origin exist only on your machine until they are pushed.</li>
     </ul>
   </div>
@@ -283,7 +284,7 @@ footer .wrap{display:flex;gap:20px;flex-wrap:wrap;align-items:center;padding-blo
   <div>
     <h2>Built to stay out of the way</h2>
     <ul class="list">
-      <li><b>Runs on your computer.</b> The site answers only on 127.0.0.1. Your project files stay on your machine.</li>
+      <li><b>Local by default, remote when you want.</b> Answers only on 127.0.0.1 out of the box. Turn on Tailscale or LAN mode with a password to review from your phone.</li>
       <li><b>Nothing extra to install.</b> It needs Python 3.8 or later and git. No packages, no build step, no database.</li>
       <li><b>Starts itself.</b> The first pitch starts the site, and every agent on the machine shares it.</li>
       <li><b>Safe by default.</b> Files shown in the page cannot act on the board, and other websites cannot send pitches or decisions to it.</li>
@@ -299,14 +300,19 @@ footer .wrap{display:flex;gap:20px;flex-wrap:wrap;align-items:center;padding-blo
   </div>
 </div></section>
 
-<section class="band" style="background:var(--deck)"><div class="wrap">
-  <h2>Optional: house rules for game work</h2>
-  <p class="lead">The installer also offers the Blenz game skills, rules your agents follow on game tasks. Take all four, none, or pick the ones you want.</p>
+<section id="skills" class="band" style="background:var(--deck)"><div class="wrap">
+  <h2>Optional: nine skills for game craft &amp; agent teams</h2>
+  <p class="lead">The installer offers nine optional Blenz skills — rules and automated checkers your agents run before pitching. Take all nine, none, or pick the ones you want.</p>
   <div class="skills">
-    <div class="skill"><code>blenz-game-baseline</code><p>Fun first, plain American English, dialogue that says it straight, and how agents split and check work.</p></div>
-    <div class="skill"><code>blenz-game-ui</code><p>HUDs, prompts, subtitles and menus that stay out of the player's way.</p></div>
-    <div class="skill"><code>blenz-game-audio</code><p>Loudness targets, mixing, sparse scare cues, and measuring levels instead of guessing.</p></div>
-    <div class="skill"><code>blenz-game-assets</code><p>How new art and models are made, checked and approved.</p></div>
+    <div class="skill"><code>blenz-game-baseline</code><p>Universal game engineering rules plus opt-in genre profiles (horror, action, cozy/puzzle, narrative sim).</p></div>
+    <div class="skill"><code>blenz-game-ui</code><p>HUDs, prompts, subtitles and menus, plus a multi-resolution safe-area and WCAG contrast auditor.</p></div>
+    <div class="skill"><code>blenz-game-audio</code><p>Loudness targets, mixing, scare cues, and an audio analyzer for LUFS, clipping, silence and loop seams.</p></div>
+    <div class="skill"><code>blenz-game-assets</code><p>Automated .glb/.gltf and texture inspector for triangles, bounds, VRAM budgets and provenance.</p></div>
+    <div class="skill"><code>blenz-game-playtesting</code><p>Automated gameplay scenarios, softlock and FPS regression checks, screenshots and structured bug reports.</p></div>
+    <div class="skill"><code>blenz-game-performance</code><p>60/120 fps frame-time, draw-call and VRAM budgets with automated before/after A/B telemetry checks.</p></div>
+    <div class="skill"><code>blenz-game-narrative</code><p>World canon, character voice sheets, continuity rules and a dialogue/subtitle pacing checker.</p></div>
+    <div class="skill"><code>blenz-game-release</code><p>Export preflight, secret and debug-file leak scans, SHA-256 checksums and git changelog drafts.</p></div>
+    <div class="skill"><code>blenz-project-management</code><p>Multi-agent task ownership, worktree hygiene, review rounds and live status reporting to the hub.</p></div>
   </div>
 </div></section>
 
@@ -417,7 +423,7 @@ footer .wrap{display:flex;gap:20px;flex-wrap:wrap;align-items:center;padding-blo
   ];
   const $ = id => document.getElementById(id);
   const opts = $("opts"), ask = $("ask"), fb = $("fb"), term = $("term");
-  let picked = null, ctx = null;
+  let picked = null, revising = false, ctx = null;
 
   // Waveform bars follow each sound's clicks, so the long rattle looks long.
   const wave = o => Array.from({ length: 36 }, (_, i) => {
@@ -444,11 +450,28 @@ footer .wrap{display:flex;gap:20px;flex-wrap:wrap;align-items:center;padding-blo
     });
   }
   function pick(id) {
+    revising = false;
+    $("revise-demo").setAttribute("aria-pressed", "false");
+    $("revise-demo").textContent = "Request revisions";
     picked = OPTS.find(o => o.id === id);
     opts.querySelectorAll(".opt").forEach(el => el.setAttribute("aria-checked", String(el.dataset.id === id)));
     $("asklabel").textContent = "You picked " + picked.name + ". Any feedback?";
+    fb.placeholder = "Optional. The agent reads this with your pick.";
+    $("send").textContent = "Send to agent";
     ask.hidden = false;
   }
+  $("revise-demo").addEventListener("click", () => {
+    revising = !revising;
+    picked = null;
+    opts.querySelectorAll(".opt").forEach(el => el.setAttribute("aria-checked", "false"));
+    $("revise-demo").setAttribute("aria-pressed", String(revising));
+    $("revise-demo").textContent = revising ? "Cancel revision request" : "Request revisions";
+    $("asklabel").textContent = "What should the next round change?";
+    fb.placeholder = "Example: Shorter tail, less metallic ring.";
+    $("send").textContent = "Send revisions";
+    ask.hidden = !revising;
+    if (revising) fb.focus();
+  });
   opts.addEventListener("click", e => {
     const p = e.target.closest("[data-play]");
     if (p) { try { play(OPTS.find(o => o.id === p.dataset.play)); } catch (err) {} return; }
@@ -465,10 +488,22 @@ Pitched door-latch at http://127.0.0.1:7777/#/pitch/door-latch
 <span class="d">waiting for the owner...</span>`;
   term.innerHTML = waiting;
   $("send").addEventListener("click", () => {
-    if (!picked) return;
+    if (!picked && !revising) return;
     const note = fb.value.trim();
+    if (revising) {
+      const msg = note || "Make the latch drier and shorter.";
+      term.innerHTML = waiting.replace(/<span class="d">waiting[^<]*<\/span>/, "") +
+`<span class="k">DECISION</span> {
+  "action": "revise",
+  "feedback": "${esc(msg.replace(/\\/g, "\\\\").replace(/"/g, '\\"'))}"
+}
+<span class="g">Agent: Generating Round 2 with parent_id "door-latch" using your feedback.</span>`;
+      ask.hidden = true;
+      return;
+    }
     term.innerHTML = waiting.replace(/<span class="d">waiting[^<]*<\/span>/, "") +
 `<span class="k">DECISION</span> {
+  "action": "approve",
   "approved": {"id": "${picked.id}", "label": "${esc(picked.name)}", "file": "docs/audio_candidates/${picked.file}"},
   "feedback": "${esc(note.replace(/\\/g, "\\\\").replace(/"/g, '\\"'))}"
 }

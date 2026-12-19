@@ -1,6 +1,6 @@
 ---
 name: blenz-game-baseline
-description: House style and universal rules for game work, plus opt-in genre profiles (horror, action, cozy/puzzle, narrative/sim). Load it BEFORE writing any game text - NPC dialogue, barks, item or lore notes, letters, signs, UI copy, itch.io or Steam store pages, character sheets - because default writing breaks its rules (no winking tag lines, show don't tell, American English, month-first dates) and the result gets rejected. Also load it before starting, scoping or planning a game or game jam, spawning subagents to build game systems, or reviewing game dialogue or code, in any engine (Godot, Unity, Unreal, web). Covers fun-first priorities, controller support, how agents split and verify work, debug tools, asset approval, docs that need a visual page, and genre profiles in references/profiles/. Pitching options to the owner is covered by the project-blenz skill. Not for non-game writing or general programming questions.
+description: House style and universal rules for game work, plus opt-in genre profiles (horror, action, cozy/puzzle, narrative/sim). Load it BEFORE writing any game text - NPC dialogue, barks, item or lore notes, letters, signs, UI copy, itch.io or Steam store pages, character sheets - because default writing breaks its rules (no winking tag lines, show don't tell, American English, month-first dates) and the result gets rejected. Also load it before starting, scoping or planning a game or game jam (it sets the game's direction with the owner before any scaffold), spawning subagents to build game systems, or reviewing game dialogue or code, in any engine (Godot, Unity, Unreal, web). Covers fun-first priorities, controller support, how agents split and verify work, debug tools, asset approval, docs that need a visual page, and genre profiles in references/profiles/. Pitching options to the owner is covered by the project-blenz skill. Not for non-game writing or general programming questions.
 ---
 
 # Game baseline
@@ -13,9 +13,9 @@ them as the default for every game. Precedence when rules disagree:
 3. Any active genre profile in `references/profiles/`
 4. The universal defaults in this file
 
-When you start a new game, copy the parts that apply into the project's agent instructions (or point
-to this skill from it), declare a genre profile if one fits, and create a canon doc for the story
-(see "Canon doc" below). When you brief a subagent, paste the sections it needs (including any
+When you start a new game, run the kickoff in section 0 before you build anything. Then copy the
+parts that apply into the project's agent instructions (or point to this skill from it), declare a
+genre profile if one fits, and create a canon doc for the story (see "Canon doc" below). When you brief a subagent, paste the sections it needs (including any
 active profile); subagents do not inherit skills.
 
 ## Project profiles
@@ -46,6 +46,49 @@ Minimal `blenz-profile.md` example at project root:
 Profile: horror
 Notes: First-person stealth; checkpoints at safe rooms.
 ```
+
+## 0. New game kickoff: set the direction before the scaffold
+
+A prototype is only as good as the direction behind it. Before you create a project, pick an engine
+or write any scaffold code for a new game, lead the owner through these questions:
+
+1. **What engine?** (Godot, Unity, Unreal, web, other)
+2. **What platform(s)?** (PC, Mac, Linux, web, mobile, Switch, PlayStation, Xbox, Steam Deck)
+3. **What demographic?** (who plays it: age range, experience level, what else they play)
+4. **What genre?**
+5. **When should this release?** (a date, a jam deadline, or "no date yet")
+6. **What is the gameplay goal?** (what the player is trying to do, and what the core loop
+   feels like moment to moment)
+
+How to run it:
+- **Lead, don't just ask.** For each question, give two or three concrete options with a
+  recommendation and a one-line reason, based on what the owner has already said. Example: "Godot
+  (recommended: fast 2D iteration and free web export) or Unity."
+- Ask a few questions at a time, not a wall of twelve. Skip any the owner has already answered.
+- **Check that the answers fit together and say so plainly.** Examples: a two-week deadline with an
+  open-world goal; a console target with a web-only engine; a young audience with a gore-heavy
+  genre. Propose a fix, such as a smaller goal or a different platform.
+- When the choice is visual or a matter of taste (art direction, mood, reference games), pitch the
+  options on Project Blenz with the `project-blenz` skill rather than describing them in chat.
+- **Do not build the scaffold until the owner confirms the direction.** If the owner says "just
+  pick", choose the recommended answers, state them, and get a yes before building.
+
+Record the answers in `blenz-profile.md` at the project root, so every later agent and subagent
+starts from the same direction:
+
+```markdown
+Profile: action
+Engine: Godot 4
+Platforms: PC (Steam), Steam Deck
+Audience: 16+, fans of short arcade roguelites
+Genre: top-down twin-stick roguelite
+Release: game jam, due 3/14
+Gameplay goal: clear each arena in under two minutes by chaining dashes through enemies
+```
+
+The genre answer usually selects a profile (see "Project profiles" above). The platform answer
+decides controller scope (section 8). The release date sets how much scope fits
+(section 1).
 
 ## 1. Priorities
 

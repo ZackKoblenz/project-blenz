@@ -47,8 +47,10 @@ python scripts/devlog.py backfill --project <game root> --dry-run   # see what i
 python scripts/devlog.py backfill --project <game root>
 ```
 
-It fetches the remote (`origin`, or the only remote), reads its default branch, and drafts one
-entry per theme for each day with a big change: new art, audio, levels or story files, release
+It fetches every remote (GitHub, GitLab or any other git host) and reads the main branch of the
+one with the newest commits, since projects often keep a stale mirror beside the remote where work
+happens. Pass `--remote NAME` to read a different one. It drafts one entry per theme for each day
+with a big change: new art, audio, levels or story files, release
 tags, or commit messages like "add", "rework" or "cut". Quiet days of fixes are skipped. Each
 draft pulls in the real images those commits added or changed, as before/after pairs when a file
 was replaced. It remembers the last commit it read in `devlog/.history`, so the next run only

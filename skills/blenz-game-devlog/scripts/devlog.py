@@ -4,12 +4,13 @@
 Usage:
   python devlog.py new "TITLE" [--tags gameplay,art] [--media FILE ...] [--date YYYY-MM-DD] [--project DIR]
   python devlog.py build [--project DIR]
-  python devlog.py backfill [--project DIR] [--no-fetch] [--by day|week] [--since YYYY-MM-DD] [--dry-run]
+  python devlog.py backfill [--project DIR] [--remote NAME] [--no-fetch] [--by day|week] [--since YYYY-MM-DD]
+                            [--dry-run]
   python devlog.py --self-test
 
 Entries live in DIR/devlog/entries/<date>-<slug>.md, media in DIR/devlog/media/<date>-<slug>/,
 and `build` writes DIR/devlog/index.html. `backfill` drafts entries for the big days in the
-remote's commit history (fetched first), with the images those commits added or changed, and
+commit history of the remote with the newest work (all remotes fetched first), with the images those commits added or changed, and
 remembers where it stopped in DIR/devlog/.history. Standard library only.
 """
 
@@ -335,7 +336,8 @@ SKIP_PATH = re.compile(r"^(devlog/|\.github/|\.godot/|\.vscode/|\.idea/)|(^|/)\.
 BIG = re.compile(r"\b(add(s|ed)?|new|implement(s|ed)?|introduc\w*|replac\w*|rework\w*|redesign\w*|overhaul\w*"
                  r"|first|prototype|milestone|release[sd]?|demo|playable|cut|scrap\w*|drop(s|ped)?|remov\w*)\b", re.I)
 SMALL = re.compile(r"\b(fix\w*|typo|refactor\w*|clean\w*|format\w*|lint|bump|wip|tweak\w*|merge)\b", re.I)
-PIVOT = re.compile(r"\b(cut|scrap\w*|revert\w*|abandon\w*|pivot\w*)\b", re.I)
+# "cut" is left out: in commit messages it usually means "reduce" (cut draw calls), not a pivot.
+PIVOT = re.compile(r"\b(scrap\w*|revert\w*|abandon\w*|pivot\w*)\b", re.I)
 MEDIA_LIMIT = 4              # pictures pulled into one drafted entry
 MEDIA_MAX_BYTES = 8 << 20    # skip blobs bigger than this
 
@@ -370,20 +372,45 @@ def git(root, *args, binary=False, timeout=120):
     return r.stdout if binary else r.stdout.decode("utf-8", "replace")
 
 
-def history_ref(root, fetch, notes):
-    """The remote's default branch when there is one (fetched first), otherwise local HEAD."""
+def default_branch(root, remote):
+    head = (git(root, "symbolic-ref", "--quiet", "--short", "refs/remotes/%s/HEAD" % remote) or "").strip()
+    for ref in [head] + ["%s/%s" % (remote, b) for b in ("main", "master", "trunk", "develop")]:
+        if ref and git(root, "rev-parse", "--verify", "--quiet", ref + "^{commit}"):
+            return ref
+    return None
+
+
+def history_ref(root, fetch, notes, remote=None):
+    """The main branch of the remote with the newest work (all remotes fetched first), or local HEAD.
+
+    Projects often have several remotes, such as a GitLab where work happens and a stale GitHub
+    mirror, so no remote name is assumed. `remote` picks one by name.
+    """
     remotes = (git(root, "remote") or "").split()
-    remote = "origin" if "origin" in remotes else (remotes[0] if remotes else None)
-    if remote and fetch:
-        if git(root, "fetch", "--quiet", "--tags", remote, timeout=180) is None:
-            notes.append("could not fetch %s; using the history already on this computer" % remote)
-    if remote:
-        head = (git(root, "symbolic-ref", "--quiet", "--short", "refs/remotes/%s/HEAD" % remote) or "").strip()
-        for ref in [head] + ["%s/%s" % (remote, b) for b in ("main", "master", "trunk", "develop")]:
-            if ref and git(root, "rev-parse", "--verify", "--quiet", ref + "^{commit}"):
-                return ref
-        notes.append("%s has no default branch here; using local HEAD" % remote)
-    return "HEAD"
+    if remote and remote not in remotes:
+        raise SystemExit("no remote named %s; this project has: %s" % (remote, ", ".join(remotes) or "none"))
+    wanted = [remote] if remote else remotes
+    if fetch:
+        for r in wanted:
+            if git(root, "fetch", "--quiet", "--tags", r, timeout=300) is None:
+                notes.append("could not fetch %s; using its history already on this computer" % r)
+    found = []
+    for r in wanted:
+        ref = default_branch(root, r)
+        if ref:
+            when = (git(root, "log", "-1", "--format=%ct", ref) or "0").strip()
+            found.append((int(when or 0), ref))
+        else:
+            notes.append("%s has no main branch here" % r)
+    if not found:
+        if remotes:
+            notes.append("using local HEAD")
+        return "HEAD"
+    found.sort(reverse=True)
+    if len(found) > 1:
+        notes.append("read %s, the remote branch with the newest commits (also found %s; use --remote to "
+                     "pick another)" % (found[0][1], ", ".join(ref for _, ref in found[1:])))
+    return found[0][1]
 
 
 def read_history(root, rng):
@@ -500,11 +527,11 @@ def extract(root, rev, path, dest):
     return True
 
 
-def backfill(root, fetch=True, by="day", since=None, dry_run=False):
+def backfill(root, fetch=True, by="day", since=None, dry_run=False, remote=None):
     notes = []
     if git(root, "rev-parse", "--git-dir") is None:
         raise SystemExit("not a git repository: %s" % root)
-    ref = history_ref(root, fetch, notes)
+    ref = history_ref(root, fetch, notes, remote)
     tip = (git(root, "rev-parse", ref + "^{commit}") or "").strip()
     if not tip:
         raise SystemExit("this repository has no commits yet")
@@ -512,10 +539,11 @@ def backfill(root, fetch=True, by="day", since=None, dry_run=False):
     mark = log / ".history"
     last = mark.read_text(encoding="utf-8").strip() if mark.is_file() else ""
     rng = ref
-    if last and git(root, "merge-base", "--is-ancestor", last, tip) is not None:
+    # last..tip skips everything already read, even when the reading moves to another remote.
+    if last and git(root, "cat-file", "-e", last + "^{commit}") is not None:
         rng = "%s..%s" % (last, tip)
     elif last:
-        notes.append("the last drafted commit is no longer in %s; reading all of it again" % ref)
+        notes.append("the last drafted commit is not on this computer; reading all of %s" % ref)
     commits = [c for c in read_history(root, rng) if not since or c["date"] >= since]
     plans, quiet = plan_groups(commits, commit_tags(root), by)
     made, pictures = [], 0
@@ -655,6 +683,23 @@ def backfill_test():
         assert again["commits"] == 1 and len(again["entries"]) == 1, again
         assert parse_entry(Path(again["entries"][0]))[0]["tags"] == ["level"]
 
+        # Several remotes: a stale "origin" mirror and a "gitlab" with newer work. Read the newer one.
+        g = lambda *a: subprocess.run(["git", *a], check=True, capture_output=True, env=env)
+        for name in ("origin", "gitlab"):
+            g("init", "-q", "--bare", str(Path(tmp) / (name + ".git")))
+            g("-C", str(root), "remote", "add", name, str(Path(tmp) / (name + ".git")))
+        g("-C", str(root), "push", "-q", "origin", "HEAD~2:refs/heads/main")
+        commit("2026-10-06", "Add snow shader to the yard", {"art/snow.png": b"snow"})
+        g("-C", str(root), "push", "-q", "gitlab", "HEAD:refs/heads/main")
+        clone = Path(tmp) / "clone"
+        g("clone", "-q", "-o", "origin", str(Path(tmp) / "origin.git"), str(clone))
+        g("-C", str(clone), "remote", "add", "gitlab", str(Path(tmp) / "gitlab.git"))
+        res = backfill(clone, fetch=True)
+        assert res["ref"] == "gitlab/main" and res["commits"] == 6, res
+        assert any("snow-shader" in Path(e).name for e in res["entries"]), res["entries"]
+        assert any("also found origin/main" in n for n in res["notes"]), res["notes"]
+        assert backfill(clone, fetch=False, remote="origin")["commits"] == 0, "origin is behind what was read"
+
 
 # ---------------------------------------------------------------- CLI
 
@@ -673,14 +718,16 @@ def main():
     b.add_argument("--project", default=".")
     h = sub.add_parser("backfill", help="draft entries from the git history")
     h.add_argument("--project", default=".")
-    h.add_argument("--no-fetch", action="store_true", help="do not fetch from the remote first")
+    h.add_argument("--no-fetch", action="store_true", help="do not fetch from the remotes first")
+    h.add_argument("--remote", help="read this remote (default: the one with the newest commits)")
     h.add_argument("--by", choices=["day", "week"], default="day", help="one entry per busy day or week")
     h.add_argument("--since", help="skip commits before this date (YYYY-MM-DD)")
     h.add_argument("--dry-run", action="store_true", help="list the entries without writing them")
     args = ap.parse_args()
     root = Path(args.project).resolve()
     if args.cmd == "backfill":
-        res = backfill(root, fetch=not args.no_fetch, by=args.by, since=args.since, dry_run=args.dry_run)
+        res = backfill(root, fetch=not args.no_fetch, by=args.by, since=args.since, dry_run=args.dry_run,
+                       remote=args.remote)
         for note in res["notes"]:
             print("note: " + note)
         print("%s %d entries from %d commits in %s (%d quiet %s%s skipped, %d pictures)" % (

@@ -1097,7 +1097,7 @@ function devlogView(body, ctx) {
 
   async function backfill(btn) {
     const ok = confirm("Draft devlog entries from this project's git history?\n\n" +
-      "Project Blenz fetches the remote, finds the big days, and pulls in the images those commits changed. " +
+      "Project Blenz fetches the remotes, reads the one with the newest commits, finds the big days, and pulls in the images those commits changed. " +
       "Drafts are written to devlog/ in this worktree and nothing is committed. Ask an agent to rewrite the drafts afterwards.");
     if (!ok || busy) return;
     busy = true; btn.disabled = true; btn.textContent = "Reading history…";

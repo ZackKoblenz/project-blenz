@@ -1001,8 +1001,14 @@ def ensure_hub():
     log = open(STATE / "hub.log", "a")
     kwargs = {"creationflags": NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" \
         else {"start_new_session": True}
-    subprocess.Popen([sys.executable, os.path.abspath(__file__), "serve"],
-                     stdin=subprocess.DEVNULL, stdout=log, stderr=log, **kwargs)
+    cmd = [sys.executable, os.path.abspath(__file__), "serve"]
+    # On Windows, leave the caller's job so the hub outlives the agent shell that started it.
+    away = dict(kwargs, creationflags=kwargs["creationflags"] | subprocess.CREATE_BREAKAWAY_FROM_JOB) \
+        if os.name == "nt" else kwargs
+    try:
+        subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=log, stderr=log, **away)
+    except OSError:  # the job forbids breakaway
+        subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=log, stderr=log, **kwargs)
     for _ in range(100):
         time.sleep(0.1)
         if alive():

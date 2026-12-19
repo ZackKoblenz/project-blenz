@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>blenz-game-audio — Project Blenz Skill</title>
+<meta name="description" content="Game audio loudness targets, bus compression, scare pacing, playback hygiene, and automated analyze_audio.py LUFS, clipping, and loop-seam checks.">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="skill-page.css">
+</head>
+<body>
+
+<nav aria-label="Primary">
+  <div class="wrap">
+    <a class="brand" href="../index.html"><span class="lamp" aria-hidden="true"></span>Project Blenz</a>
+    <a class="back" href="../index.html#skills">&larr; All skills</a>
+    <a href="#how">How it works</a>
+    <a href="#who">Who it's for</a>
+    <a href="#example">Example</a>
+    <a href="#more">More skills</a>
+  </div>
+</nav>
+
+<main>
+  <header class="wrap hero">
+    <div>
+      <div class="eyebrow">Blenz Skill &middot; <code>blenz-game-audio</code></div>
+      <h1>Measure every sound. <em>Never guess the mix.</em></h1>
+      <p class="lead">Agents cannot hear your game. This skill enforces concrete loudness targets, bus dynamics, sparse scare pacing, and zero silent swaps&mdash;backed by <code>analyze_audio.py</code> to measure LUFS, peak dBFS, clipping, dead silence, and loop-seam clicks before sounds ever reach your pitch board.</p>
+      <div class="pill-row">
+        <span class="pill gold">Measure, don't guess</span>
+        <span class="pill mint">Stdlib WAV + ffmpeg</span>
+        <span class="pill">LUFS &amp; loop-seam checks</span>
+        <span class="pill">Blenz metrics cards</span>
+      </div>
+      <div class="cta">
+        <a class="btn gold" href="../index.html#start">Install via Project Blenz</a>
+        <a class="btn line" href="#how">See how it works</a>
+      </div>
+    </div>
+    <figure class="visual-frame">
+      <img src="img/blenz-game-audio.jpg" alt="Audio waveform comparison, LUFS loudness metrics, and side-by-side pitch card in Project Blenz">
+      <figcaption>Side-by-side <code>_old</code> vs <code>_new</code> auditioning with live LUFS, peak, clipping, silence, and loop-seam metrics on Project Blenz.</figcaption>
+    </figure>
+  </header>
+
+  <section id="how" class="band alt">
+    <div class="wrap">
+      <div class="eyebrow">Workflow</div>
+      <h2>How it works, from generation to approval</h2>
+      <p class="lead">Stops AI agents from overwriting shipped audio, clipping the master bus, or claiming a sound is balanced without numbers.</p>
+      <div class="grid-3">
+        <article class="card">
+          <span class="step-num">01</span>
+          <h3>Stage candidates, never swap live</h3>
+          <p>Before adding, generating, or replacing any SFX, ambience, footstep, or sting, the agent builds candidates outside the shipped mix (<code>docs/audio_candidates/&lt;name&gt;_old.ogg</code> and <code>_new.ogg</code>) and leaves unused files in place until you explicitly approve.</p>
+        </article>
+        <article class="card">
+          <span class="step-num">02</span>
+          <h3>Run <code>analyze_audio.py</code> &amp; mix rules</h3>
+          <p>Every edited or generated clip runs through <code>scripts/analyze_audio.py</code> (with <code>--loop</code> for loops). It checks peak/RMS dBFS, BS.1770-style approximate LUFS, crest factor, clipped samples, leading/trailing silence (&minus;60 dBFS), and loop-seam jumps (&gt; &minus;35 dBFS click risk) against house loudness targets.</p>
+        </article>
+        <article class="card">
+          <span class="step-num">03</span>
+          <h3>Attach metrics &amp; audition on Blenz</h3>
+          <p>The script's <code>metrics</code> object attaches straight to each Project Blenz pitch option card and surfaces any <code>warnings</code> in the notes. You listen side by side at real volume, pick a winner, and only then does the agent replace the shipped file and update the versioned level table.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="who" class="band">
+    <div class="wrap">
+      <div class="eyebrow">Scope &amp; guardrails</div>
+      <h2>Built for clean mixes and honest agent reports</h2>
+      <div class="grid-2">
+        <article class="card">
+          <h3>Who &amp; what it's for</h3>
+          <ul class="list">
+            <li><b>Indie devs using synth or procedural audio</b> who want reproducible scripts, attenuate-only normalization, and preserved WAV <code>smpl</code> loop chunks across regenerations.</li>
+            <li><b>Horror &amp; stealth games</b> needing sparser, darker scare pacing (night cues every 60&ndash;200 s, hums every 90&ndash;220 s, calm stretches 150&ndash;300 s) without stacked cues or full-scale stings.</li>
+            <li><b>Godot 4 &amp; multi-engine teams</b> guarding against real engine traps: <code>AudioStreamPlayer3D.max_db</code> capping boosts at +3 dB, <code>area_mask</code> defaulting to 0, parked <code>AudioListener3D</code> nodes, and dirty pooled players.</li>
+            <li><b>Any mix pass</b> replacing placeholder audio&mdash;forces scripted, version-stamped level tables (<code>audio_levels_v0.9.0-rc1_...csv</code>) so gains tuned for a &minus;20 dB placeholder don't bury a &minus;42 dB recording.</li>
+          </ul>
+        </article>
+        <article class="card">
+          <h3>What it catches &amp; enforces</h3>
+          <ul class="list">
+            <li><b>Loudness &amp; bus targets:</b> one-shot SFX normalized to <b>&minus;22 dBFS gated RMS</b> with a <b>&minus;6 dBFS peak cap</b> (attenuate only); SFX bus compressor (3:1, &minus;14 dB, 5 ms / 180 ms) and Master hard limiter at <b>&minus;1 dB ceiling</b>.</li>
+            <li><b>Playback hygiene:</b> ~4% pitch and ~1 dB level variation on repeats, no back-to-back identical footsteps, ~6 ms loop edge fades, ~30 dB/s ducking fades, and strict bus routing (SFX, Music, Scares).</li>
+            <li><b>Automated clip diagnostics:</b> flags clipping (&ge; 0.999 full scale), peaks above &minus;1 dBFS, loudness above &minus;10 LUFS or RMS below &minus;45 dBFS, leading silence &gt; 50 ms, trailing silence &gt; 250 ms, and loop jumps &gt; &minus;35 dBFS.</li>
+            <li><b>Energy &amp; length sanity:</b> warns against sub-bass-only loops (&lt; 80 Hz vanishes on laptop speakers) and long frequent SFX (0.4 s door latch over 1.7 s rattle).</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="example" class="band alt">
+    <div class="wrap">
+      <div class="eyebrow">Real CLI output</div>
+      <h2><code>analyze_audio.py</code> JSON for pitch cards</h2>
+      <p class="lead">Stdlib-only Python 3 for PCM WAV (8/16/24/32-bit); automatically decodes OGG, MP3, and FLAC when <code>ffmpeg</code> is on <code>PATH</code>.</p>
+      <pre class="term"><span class="d">$</span> python scripts/analyze_audio.py docs/audio_candidates/boiler_hum_new.wav --loop
+
+{
+  <span class="k">"file"</span>: <span class="g">"docs/audio_candidates/boiler_hum_new.wav"</span>,
+  <span class="k">"duration_s"</span>: 8.0, <span class="k">"sample_rate"</span>: 48000, <span class="k">"channels"</span>: 2, <span class="k">"bit_depth"</span>: 16,
+  <span class="k">"peak_dbfs"</span>: -7.42, <span class="k">"rms_dbfs"</span>: -23.18, <span class="k">"approx_lufs"</span>: -22.6,
+  <span class="k">"crest_factor_db"</span>: 15.76, <span class="k">"clipping"</span>: <span class="g">false</span>, <span class="k">"clipped_samples"</span>: 0,
+  <span class="k">"leading_silence_ms"</span>: 0.0, <span class="k">"trailing_silence_ms"</span>: 0.0, <span class="k">"loop_seam_db"</span>: -51.8,
+  <span class="k">"warnings"</span>: [],
+  <span class="k">"metrics"</span>: {
+    <span class="k">"duration"</span>:  <span class="g">"8.00 s"</span>,
+    <span class="k">"format"</span>:    <span class="g">"48000 Hz, 2 ch, 16-bit"</span>,
+    <span class="k">"loudness"</span>:  <span class="g">"-22.6 LUFS (RMS -23.2 dBFS)"</span>,
+    <span class="k">"peak"</span>:      <span class="g">"-7.4 dBFS (crest 15.8 dB)"</span>,
+    <span class="k">"clipping"</span>:  <span class="g">"none"</span>,
+    <span class="k">"silence"</span>:   <span class="g">"lead 0.0 ms / trail 0.0 ms"</span>,
+    <span class="k">"loop_seam"</span>: <span class="g">"-51.8 dB (clean)"</span>
+  }
+}</pre>
+    </div>
+  </section>
+
+  <section id="more" class="band">
+    <div class="wrap">
+      <div class="eyebrow">Related skills</div>
+      <h2>Pair game audio with these skills</h2>
+      <div class="more-skills">
+        <a href="blenz-game-baseline.html">
+          <strong>blenz-game-baseline</strong>
+          <span>Universal house style, asset-approval discipline, debug menus, and genre profiles.</span>
+        </a>
+        <a href="blenz-game-assets.html">
+          <strong>blenz-game-assets</strong>
+          <span>Asset sourcing, naming hygiene, licensing logs, and side-by-side Blenz review.</span>
+        </a>
+        <a href="blenz-game-performance.html">
+          <strong>blenz-game-performance</strong>
+          <span>Frame-time budgets, voice-pool limits, and profiling across target hardware.</span>
+        </a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Project Blenz &middot; Local review hub &amp; skill suite for game-dev agents</span>
+    <a href="../index.html#skills">All skills</a>
+    <a href="../index.html#start">Quick start</a>
+  </div>
+</footer>
+
+<script>
+if (/^\/pages\//.test(location.pathname)) {
+  document.querySelectorAll('a[href^="../index.html"]').forEach(function (a) {
+    var hash = a.getAttribute('href').split('#')[1];
+    a.setAttribute('href', hash ? '/about#' + hash : '/about');
+  });
+  var navWrap = document.querySelector('nav .wrap');
+  if (navWrap) {
+    var inbox = document.createElement('a');
+    inbox.className = 'back';
+    inbox.href = '/';
+    inbox.textContent = 'Open inbox';
+    navWrap.appendChild(inbox);
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>blenz-project-management · Project Blenz Skill</title>
+<meta name="description" content="Multi-agent coordination rules for git worktree hygiene, disjoint file ownership, live Project Blenz activity reporting, pitch-based review rounds, and merge handoff checklists.">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="skill-page.css">
+</head>
+<body>
+
+<nav aria-label="Primary">
+  <div class="wrap">
+    <a class="brand" href="../index.html"><span class="lamp" aria-hidden="true"></span>Project Blenz</a>
+    <a class="back" href="../index.html#skills">← All skills</a>
+    <a href="#how">How it works</a>
+    <a href="#who">Who &amp; what</a>
+    <a href="#example">CLI example</a>
+    <a href="#more">More skills</a>
+  </div>
+</nav>
+
+<main>
+  <section class="wrap hero">
+    <div>
+      <div class="eyebrow">Blenz Skill · <code>blenz-project-management</code></div>
+      <h1>Run parallel agents without <em>merge chaos</em> or lost worktrees.</h1>
+      <p class="lead">Standing coordination rules and a stdlib activity CLI for multi-agent repos—enforcing one owner per file, isolated git worktrees, live status reporting to Project Blenz, and clean handoff checklists.</p>
+      <div class="pill-row">
+        <span class="pill gold">1 worktree per agent</span>
+        <span class="pill mint">Live /api/activity</span>
+        <span class="pill">Disjoint file ownership</span>
+        <span class="pill">Worker &amp; lead checklists</span>
+      </div>
+      <div class="cta">
+        <a class="btn gold" href="../index.html#start">Install via Project Blenz</a>
+        <a class="btn line" href="#how">See how it works</a>
+      </div>
+    </div>
+    <figure class="visual-frame">
+      <img src="img/blenz-project-management.jpg" alt="Project Blenz Activity and Worktrees view showing parallel agents reporting running, waiting, and finished statuses across branches">
+      <figcaption>Track every active agent, branch, and linked worktree in Project Blenz without digging through terminals.</figcaption>
+    </figure>
+  </section>
+
+  <section id="how" class="band alt">
+    <div class="wrap">
+      <div class="eyebrow">Workflow</div>
+      <h2>How <code>blenz-project-management</code> works</h2>
+      <p class="lead">A three-step loop keeps parallel coding agents isolated, visible, and easy to merge.</p>
+      <div class="grid-3">
+        <article class="card">
+          <span class="step-num">01</span>
+          <h3>Assign disjoint slices &amp; worktrees</h3>
+          <p>Before spawning parallel workers, the lead splits work vertically by feature or module, assigns one owner per file, names a single integrator for shared configs/manifests, and places each task in its own external git worktree (<code>../&lt;repo&gt;-&lt;task&gt;</code>) on a dedicated branch.</p>
+        </article>
+        <article class="card">
+          <span class="step-num">02</span>
+          <h3>Report status via <code>report_activity.py</code></h3>
+          <p>Agents call the stdlib helper to POST <code>running</code>, <code>waiting</code>, or <code>finished</code> updates to <code>&lt;hub_url&gt;/api/activity</code> with header <code>X-Blenz: 1</code>. Project and branch names auto-detect from git, and <code>--list</code> prints all active worktrees alongside open hub tasks.</p>
+        </article>
+        <article class="card">
+          <span class="step-num">03</span>
+          <h3>Coordinate pitches &amp; clean merges</h3>
+          <p>When a decision is needed, agents pitch in Project Blenz tagged with <code>agent</code>, <code>task</code>, and <code>branch</code> instead of polling in chat. After approval, workers complete the 6-point handoff checklist and the lead merges, re-verifies, and prunes merged worktrees.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="who" class="band">
+    <div class="wrap">
+      <div class="eyebrow">Scope &amp; guardrails</div>
+      <h2>Built for multi-agent engineering teams</h2>
+      <div class="grid-2">
+        <article class="card">
+          <h3>Who &amp; what it's for</h3>
+          <ul class="list">
+            <li><b>Lead &amp; coordinator agents</b> splitting a milestone across subagents or parallel terminal sessions on one repository.</li>
+            <li><b>Multi-branch feature sprints</b> where UI, audio, narrative, and gameplay workers run simultaneously in separate worktrees.</li>
+            <li><b>Owners supervising multiple agents</b> who want one live Project Blenz dashboard showing who is running, waiting on a pitch, or finished.</li>
+            <li><b>Any codebase</b> (games or general software) using git worktrees and Project Blenz review rounds.</li>
+            <li><b>Not for</b> single-file quick edits by one agent with no worktrees or handoffs.</li>
+          </ul>
+        </article>
+        <article class="card">
+          <h3>What it checks &amp; enforces</h3>
+          <ul class="list">
+            <li><b>Strict file ownership:</b> one writing agent per file; shared files (manifests, lockfiles, entrypoints, route tables) belong only to the integrator.</li>
+            <li><b>Worktree hygiene:</b> linked worktrees stay outside the main tree; rebase/merge target branch before merging back; <code>git worktree remove</code> and <code>git worktree prune</code> after merge.</li>
+            <li><b>Validated activity payloads:</b> enforces printable limits (<code>agent</code> ≤100, <code>task</code> ≤1000, <code>project</code> ≤260, <code>branch</code> ≤512) and strict statuses (<code>running</code>, <code>waiting</code>, <code>finished</code>).</li>
+            <li><b>Pitch discipline:</b> one pitch per decision, no duplicate worker pitches, and a new <code>id</code> (with <code>parent_id</code>) for every revision round.</li>
+            <li><b>Dual checklists:</b> 6-point worker handoff checklist (clean diff, tests quoted, status updated) plus 6-point lead integration checklist.</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="example" class="band alt">
+    <div class="wrap">
+      <div class="eyebrow">Real CLI output</div>
+      <h2>Report live agent status &amp; inspect worktrees</h2>
+      <p class="lead"><code>report_activity.py</code> auto-detects the repo and branch from git, resolves the hub URL (<code>--url</code>, <code>BLENZ_HUB_URL</code>, <code>~/.blenz/config.json</code>, or <code>127.0.0.1:7777</code>), and lists worktrees alongside open tasks.</p>
+      <pre class="term"><span class="d">$</span> python scripts/report_activity.py --agent "ui-worker" \
+    --task "Build HUD layout" --status running
+<span class="g">Reported:</span> {"agent": "ui-worker", "task": "Build HUD layout", "project": "my-game", "branch": "feat/hud", "status": "running"}
+
+<span class="d">$</span> python scripts/report_activity.py --list
+Active git worktrees:
+  - /repos/my-game [main] 12345678
+  - /repos/my-game-hud [feat/hud] fedcba09
+  - /repos/my-game-sfx [feat/door-sfx] aabbccdd
+
+Open tasks / activity (http://127.0.0.1:7777/api/activity):
+  - [<span class="g">running</span>] ui-worker (my-game@feat/hud): Build HUD layout
+  - [<span class="k">waiting</span>] audio-worker (my-game@feat/door-sfx): Waiting on door SFX pitch</pre>
+    </div>
+  </section>
+
+  <section id="more" class="band">
+    <div class="wrap">
+      <div class="eyebrow">Related skills</div>
+      <h2>Coordinate with specialized domain skills</h2>
+      <div class="more-skills">
+        <a href="blenz-game-baseline.html">
+          <strong>blenz-game-baseline</strong>
+          <span>Shared engineering, readability, and verification defaults every worker branch inherits.</span>
+        </a>
+        <a href="blenz-game-release.html">
+          <strong>blenz-game-release</strong>
+          <span>Once worker branches integrate cleanly, run preflight scans and pitch the release candidate.</span>
+        </a>
+        <a href="blenz-game-playtesting.html">
+          <strong>blenz-game-playtesting</strong>
+          <span>Verify integrated milestones with repeatable playtest checklists and bug triage.</span>
+        </a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Project Blenz · Local review hub &amp; skill pack for AI coding agents</span>
+    <a href="../index.html#skills">All skills</a>
+    <a href="../index.html#start">Install</a>
+  </div>
+</footer>
+
+<script>
+if (/^\/pages\//.test(location.pathname)) {
+  document.querySelectorAll('a[href^="../index.html"]').forEach(a => {
+    a.setAttribute('href', a.getAttribute('href').replace('../index.html', '/about'));
+  });
+}
+</script>
+</body>
+</html>

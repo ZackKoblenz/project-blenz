@@ -773,7 +773,7 @@ class Handler(BaseHTTPRequestHandler):
             if m and self.auth.key_ok(m.group(1)):
                 self.path = m.group(2)
             elif not self.session():
-                if path in ("/", "/about"):
+                if path in ("/", "/about") or path.startswith("/pages/"):
                     return self.redirect("/login")
                 return self.send_json({"error": "sign in first"}, 401)
         self.handle_errors(self.route_get)
@@ -793,6 +793,21 @@ class Handler(BaseHTTPRequestHandler):
             body = (SCRIPTS_DIR / path.lstrip("/")).read_bytes()
             self.send_response(200)
             self.send_header("Content-Type", "application/javascript; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+        elif (m := re.fullmatch(r"/pages/((?:img/)?[a-z0-9_-]+\.(?:html|css|jpg|png|svg))", path)):
+            target = (SCRIPTS_DIR / "pages" / m.group(1)).resolve()
+            pages_root = (SCRIPTS_DIR / "pages").resolve()
+            if not str(target).startswith(str(pages_root) + os.sep) or not target.is_file():
+                raise LookupError("not found")
+            body = target.read_bytes()
+            ctype = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
+            if target.suffix in (".html", ".css"):
+                ctype += "; charset=utf-8"
+            self.send_response(200)
+            self.send_header("Content-Type", ctype)
             self.send_header("Cache-Control", "no-store")
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()

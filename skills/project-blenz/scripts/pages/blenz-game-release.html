@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>blenz-game-release · Project Blenz Skill</title>
+<meta name="description" content="Release preflight workflow for shipping game builds: clean git tree checks, secret and debug leak scanning, SHA-256 checksums, git changelog drafting, platform checklists, and Project Blenz sign-off.">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="skill-page.css">
+</head>
+<body>
+
+<nav aria-label="Primary">
+  <div class="wrap">
+    <a class="brand" href="../index.html"><span class="lamp" aria-hidden="true"></span>Project Blenz</a>
+    <a class="back" href="../index.html#skills">← All skills</a>
+    <a href="#how">How it works</a>
+    <a href="#who">Who &amp; what</a>
+    <a href="#example">CLI example</a>
+    <a href="#more">More skills</a>
+  </div>
+</nav>
+
+<main>
+  <section class="wrap hero">
+    <div>
+      <div class="eyebrow">Blenz Skill · <code>blenz-game-release</code></div>
+      <h1>Ship clean builds with <em>zero</em> leaked secrets or dev junk.</h1>
+      <p class="lead">A preflight checklist and stdlib Python scanner for Godot, Unity, Unreal, and web exports—auditing git cleanliness, leaked keys, oversized assets, SHA-256 checksums, and changelogs before pitching the release candidate in Project Blenz.</p>
+      <div class="pill-row">
+        <span class="pill gold">Leak &amp; hygiene scan</span>
+        <span class="pill mint">SHA-256 checksums</span>
+        <span class="pill">Steam · itch.io · Web</span>
+        <span class="pill">Owner-gated publish</span>
+      </div>
+      <div class="cta">
+        <a class="btn gold" href="../index.html#start">Install via Project Blenz</a>
+        <a class="btn line" href="#how">See how it works</a>
+      </div>
+    </div>
+    <figure class="visual-frame">
+      <img src="img/blenz-game-release.jpg" alt="Project Blenz release candidate pitch showing preflight pass status, SHA-256 checksums, and player-facing changelog">
+      <figcaption>Every release candidate lands on the Project Blenz pitch board with preflight results, checksums, and changelog before any upload.</figcaption>
+    </figure>
+  </section>
+
+  <section id="how" class="band alt">
+    <div class="wrap">
+      <div class="eyebrow">Workflow</div>
+      <h2>How <code>blenz-game-release</code> works</h2>
+      <p class="lead">Three gated steps turn a working repo into a signed-off distribution build.</p>
+      <div class="grid-3">
+        <article class="card">
+          <span class="step-num">01</span>
+          <h3>Freeze, export &amp; smoke-test</h3>
+          <p>Before cutting a candidate, the agent verifies a clean git tree, bumps one matching version across manifests and presets, runs headless engine checks (like <code>godot --headless --path . --import</code>), strips debug flags while keeping the player <b>Show FPS</b> toggle, and exports into a fresh versioned folder.</p>
+        </article>
+        <article class="card">
+          <span class="step-num">02</span>
+          <h3>Run <code>preflight.py</code></h3>
+          <p>The bundled Python 3 stdlib scanner walks the build directory and repo to catch leaked secrets, <code>steam_appid.txt</code>, debug symbols, dev folders, raw <code>.psd</code>/<code>.blend</code>/<code>.wav</code> files, oversized assets (&gt;50 MB), and missing required binaries—then writes <code>SHA256SUMS.txt</code> and drafts a grouped git changelog.</p>
+        </article>
+        <article class="card">
+          <span class="step-num">03</span>
+          <h3>Pitch the RC for sign-off</h3>
+          <p>The script emits a ready-to-use <code>pitch_option</code>. The agent resolves every <code>error</code> warning and pitches the candidate in Project Blenz with <b>Approve for publish</b> vs <b>Hold / request changes</b>. No tag push, depot upload, or public flip happens until you approve.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="who" class="band">
+    <div class="wrap">
+      <div class="eyebrow">Scope &amp; guardrails</div>
+      <h2>Built for shipping game binaries safely</h2>
+      <div class="grid-2">
+        <article class="card">
+          <h3>Who &amp; what it's for</h3>
+          <ul class="list">
+            <li><b>Indie teams &amp; solo developers</b> cutting release candidates across Windows, Linux, macOS, and HTML5/WebGL.</li>
+            <li><b>Godot, Unity, Unreal, and web projects</b> needing a repeatable export-to-upload gate without heavy CI infrastructure.</li>
+            <li><b>Steam publishers</b> verifying depot paths, private beta testing, and making sure <code>steam_appid.txt</code> never ships.</li>
+            <li><b>itch.io &amp; web launchers</b> checking butler channels (<code>win</code>, <code>linux</code>, <code>mac</code>, <code>html5</code>), root <code>index.html</code>, case-exact paths, and COOP/COEP headers.</li>
+            <li><b>Not for</b> non-game software releases or general CI/CD pipeline setup.</li>
+          </ul>
+        </article>
+        <article class="card">
+          <h3>What it checks &amp; enforces</h3>
+          <ul class="list">
+            <li><b>Git &amp; version hygiene:</b> clean working tree, single version across manifests/presets/in-game readout, content frozen before release.</li>
+            <li><b>Secret &amp; debug leak scan:</b> blocks <code>.env*</code>, <code>*.pem</code>, <code>*.key</code>, <code>*credentials*</code>, <code>steam_appid.txt</code>, <code>*.pdb</code>, <code>*.log</code>, <code>.DS_Store</code>, <code>Thumbs.db</code>, and dev folders (<code>audio_candidates/</code>, <code>raw_assets/</code>, <code>.git/</code>).</li>
+            <li><b>Asset &amp; code audits:</b> flags raw source files (<code>.psd</code>, <code>.blend</code>, <code>.xcf</code>, <code>.wav</code>), files over 50 MB, and optional <code>--check-todos</code> for <code>TODO</code>/<code>FIXME</code> or hardcoded cheat flags (<code>GOD_MODE</code>, <code>NOCLIP</code>).</li>
+            <li><b>Packaging &amp; checksums:</b> single top-level folder in <code>&lt;slug&gt;-v&lt;version&gt;-&lt;platform&gt;.zip</code>, non-empty required files, and generated <code>SHA256SUMS.txt</code>.</li>
+            <li><b>Player-facing changelog:</b> groups <code>git log &lt;last-tag&gt;..HEAD</code> into Added, Changed, Fixed, and Other in plain American English.</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="example" class="band alt">
+    <div class="wrap">
+      <div class="eyebrow">Real CLI output</div>
+      <h2>Preflight scan, checksums &amp; pitch payload in one run</h2>
+      <p class="lead">Run <code>preflight.py</code> against your clean export directory and repo before pitching the build to Project Blenz.</p>
+      <pre class="term"><span class="d">$</span> python scripts/preflight.py --build-dir dist/mygame-v1.0.0-win64 --repo . \
+    --require mygame.exe --require mygame.pck \
+    --changelog --write-checksums --out docs/pitches/release-v1.0.0-preflight.json
+{
+  <span class="k">"passed"</span>: <span class="g">true</span>,
+  <span class="k">"metrics"</span>: {
+    <span class="k">"file_count"</span>: 4,
+    <span class="k">"total_mb"</span>: 142.6,
+    <span class="k">"artifact_count"</span>: 4,
+    <span class="k">"oversized_files"</span>: 0,
+    <span class="k">"git_branch"</span>: "main",
+    <span class="k">"git_commit"</span>: "a91c4e2",
+    <span class="k">"git_clean"</span>: <span class="g">true</span>,
+    <span class="k">"checksums_file"</span>: "dist/mygame-v1.0.0-win64/SHA256SUMS.txt"
+  },
+  <span class="k">"warnings"</span>: [],
+  <span class="k">"pitch_option"</span>: {
+    <span class="k">"id"</span>: "rc-v1.0.0",
+    <span class="k">"label"</span>: "Approve release v1.0.0",
+    <span class="k">"note"</span>: "0 errors, 0 warnings, 142.6 MB",
+    <span class="k">"text"</span>: "Release candidate: v1.0.0\nStatus: PASS (0 error(s), 0 warning(s))\nBuild: 4 file(s), 142.6 MB\nGit: main @ a91c4e2 (clean)"
+  }
+}</pre>
+    </div>
+  </section>
+
+  <section id="more" class="band">
+    <div class="wrap">
+      <div class="eyebrow">Related skills</div>
+      <h2>Complete the pre-ship checklist</h2>
+      <div class="more-skills">
+        <a href="blenz-game-baseline.html">
+          <strong>blenz-game-baseline</strong>
+          <span>Core game dev rules including content freeze, Show FPS toggle, and American English release copy.</span>
+        </a>
+        <a href="blenz-game-performance.html">
+          <strong>blenz-game-performance</strong>
+          <span>Frame-time budgets, draw-call audits, and memory checks before locking a release build.</span>
+        </a>
+        <a href="blenz-game-playtesting.html">
+          <strong>blenz-game-playtesting</strong>
+          <span>Structured smoke tests, bug triage, and session checklists for human playtesting on target hardware.</span>
+        </a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Project Blenz · Local review hub &amp; skill pack for AI coding agents</span>
+    <a href="../index.html#skills">All skills</a>
+    <a href="../index.html#start">Install</a>
+  </div>
+</footer>
+
+<script>
+if (/^\/pages\//.test(location.pathname)) {
+  document.querySelectorAll('a[href^="../index.html"]').forEach(a => {
+    a.setAttribute('href', a.getAttribute('href').replace('../index.html', '/about'));
+  });
+}
+</script>
+</body>
+</html>

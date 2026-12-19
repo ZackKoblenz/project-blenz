@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>blenz-game-performance &mdash; Project Blenz Skill</title>
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600..800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="skill-page.css">
+</head>
+<body>
+  <nav>
+    <div class="wrap">
+      <a class="brand" href="../index.html"><span class="lamp" aria-hidden="true"></span>Project Blenz</a>
+      <a class="back" href="../index.html#skills">&larr; All skills</a>
+      <a href="#how">How it works</a>
+      <a href="#who">Who it's for</a>
+      <a href="#example">CLI output</a>
+      <a href="#more">More skills</a>
+    </div>
+  </nav>
+
+  <header class="wrap hero">
+    <div>
+      <div class="eyebrow">Blenz Skill &middot; <code>blenz-game-performance</code></div>
+      <h1>Measure <em>P99 frame times</em> &amp; pitch every visual tradeoff</h1>
+      <p class="lead">Average FPS hides stutters, and silent quality cuts ruin art direction. <code>blenz-game-performance</code> gates optimizations on 16.67 ms / 8.33 ms P99 budgets, checks cold shader caches and GC spikes, and compares baseline vs. candidate telemetry for Project Blenz.</p>
+      <div class="pill-row">
+        <span class="pill gold">16.67 ms / 8.33 ms P99 gates</span>
+        <span class="pill mint">&le; 5% P99 regression limit</span>
+        <span class="pill">Draw calls &middot; VRAM &middot; RAM</span>
+        <span class="pill">Cold-cache shader checks</span>
+      </div>
+      <div class="cta">
+        <a class="btn gold" href="../index.html#start">Install via Project Blenz</a>
+        <a class="btn line" href="#how">See how it works</a>
+      </div>
+    </div>
+    <figure class="visual-frame">
+      <img src="img/blenz-game-performance.jpg" alt="Project Blenz before and after performance pitch comparing P99 frame time, 1% lows, draw calls, VRAM, and same-camera screenshots">
+      <figcaption>Before/after A/B performance pitch in Project Blenz pairing same-camera captures with P99 deltas and budget checks.</figcaption>
+    </figure>
+  </header>
+
+  <section id="how" class="band alt">
+    <div class="wrap">
+      <div class="eyebrow">How it works</div>
+      <h2>Three steps from repeatable capture to approved optimization</h2>
+      <p class="lead">Agents load <code>blenz-game-performance</code> alongside <code>blenz-game-baseline</code> before profiling, tuning rendering/LOD/lighting/physics/streaming settings, or trading visuals for speed.</p>
+      <div class="grid-3">
+        <article class="card">
+          <span class="step-num">01</span>
+          <h3>Profile CPU, GPU &amp; cold shaders</h3>
+          <p>Before editing anything, the agent identifies whether the frame is CPU-bound or GPU-bound, runs a cold-cache shader pass, checks for synchronous loads or GC sawtooth spikes, and captures <code>&ge; 300</code> steady-state frames on a fixed camera path.</p>
+        </article>
+        <article class="card">
+          <span class="step-num">02</span>
+          <h3>Compare with <code>perf_compare.py</code></h3>
+          <p>Baseline and candidate JSON or CSV telemetry are fed to <code>perf_compare.py</code>. It computes avg/P95/P99 ms, 1% low FPS, deltas, and budget checks, flagging any <code>&gt; 5%</code> P99 regression or draw-call, VRAM, and RAM breach.</p>
+        </article>
+        <article class="card">
+          <span class="step-num">03</span>
+          <h3>Ship pure wins, pitch tradeoffs</h3>
+          <p>Zero-visual-change wins (batching, pooling, culling, shader warmup) ship directly with before/after numbers. Visual tradeoffs (shadows, LODs, draw distance, texture resolution) are pitched side by side in Blenz with <code>"current": true</code> on baseline.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="who" class="band">
+    <div class="wrap">
+      <div class="grid-2">
+        <article class="card">
+          <h3>Who &amp; what it's for</h3>
+          <ul class="list">
+            <li><b>Rendering &amp; engine programmers</b> hunting frame hitches, shader compilation stutters, per-frame GC allocations, and memory leaks across level reloads.</li>
+            <li><b>PC &amp; Steam Deck / handheld targets</b> using realistic mid-tier starting budgets (<code>16.67 ms</code> at 60 fps, <code>2048 MB</code> VRAM, <code>4096 MB</code> RAM) with CLI flags to tighten for 120 fps or mobile/WebGL.</li>
+            <li><b>Art directors &amp; game owners</b> who refuse to let an agent quietly slash shadow resolution or pop aggressive LODs without approving same-camera before/after shots.</li>
+            <li><b>CI &amp; optimization branches</b> needing a deterministic exit code (<code>0</code> pass / <code>1</code> fail) on every A/B telemetry comparison.</li>
+          </ul>
+        </article>
+        <article class="card">
+          <h3>What it measures &amp; catches</h3>
+          <ul class="list">
+            <li><b>Frame-time &amp; 1% low budgets:</b> <code>16.67 ms</code> hard cap (<code>&le; 13 ms</code> avg headroom) for 60 fps, <code>8.33 ms</code> (<code>&le; 6.5 ms</code> avg) for 120 fps, and a strict <code>&gt; 5%</code> P99 regression gate.</li>
+            <li><b>Draw-call &amp; memory caps:</b> <code>&le; 1500</code> draw calls desktop 3D (<code>&le; 300</code> mobile/WebGL), <code>&le; 2048 MB</code> peak VRAM (BC7/ASTC/ETC2 + mipmaps), and <code>&le; 4096 MB</code> RAM working set verified across 3&ndash;5 level reloads.</li>
+            <li><b>Cold shader stutters:</b> clears engine and driver shader caches and flags any first-encounter frame spike above <code>2&times;</code> the target frame budget.</li>
+            <li><b>Streaming &amp; GC hygiene:</b> bans synchronous gameplay loads and hot-loop allocations, enforcing object pooling, LODs, cull distances, and separate CPU vs. GPU timing reports.</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="example" class="band alt">
+    <div class="wrap">
+      <div class="eyebrow">Real CLI &amp; JSON output</div>
+      <h2>Apples-to-apples A/B telemetry in one command</h2>
+      <p class="lead"><code>scripts/perf_compare.py</code> accepts raw per-frame <code>frame_ms</code> lists or summary stats in JSON or CSV, and outputs deltas plus ready-to-use Project Blenz <code>pitch_options</code>. Run <code>--self-test</code> to verify.</p>
+      <pre class="term"><span class="d">$</span> <span class="k">python</span> scripts/perf_compare.py baseline.json candidate.json \
+    --target-fps 60 --max-draw-calls 1500 --max-vram-mb 2048
+{
+  <span class="k">"status"</span>: <span class="g">"pass"</span>,
+  <span class="k">"budgets"</span>: {
+    <span class="k">"target_fps"</span>: 60.0,
+    <span class="k">"frame_budget_ms"</span>: 16.67,
+    <span class="k">"max_draw_calls"</span>: 1500,
+    <span class="k">"max_vram_mb"</span>: 2048.0,
+    <span class="k">"max_ram_mb"</span>: 4096.0,
+    <span class="k">"p99_regression_pct"</span>: 5.0
+  },
+  <span class="k">"deltas"</span>: {
+    <span class="k">"avg_ms"</span>: { <span class="k">"diff"</span>: -2.85, <span class="k">"pct"</span>: -20.07 },
+    <span class="k">"p95_ms"</span>: { <span class="k">"diff"</span>: -2.90, <span class="k">"pct"</span>: -18.71 },
+    <span class="k">"p99_ms"</span>: { <span class="k">"diff"</span>: -2.70, <span class="k">"pct"</span>: -16.67 },
+    <span class="k">"draw_calls"</span>: { <span class="k">"diff"</span>: -450.0, <span class="k">"pct"</span>: -32.14 },
+    <span class="k">"vram_mb"</span>: { <span class="k">"diff"</span>: -150.0, <span class="k">"pct"</span>: -8.33 }
+  },
+  <span class="k">"metrics"</span>: {
+    <span class="k">"avg_ms"</span>: { <span class="k">"label"</span>: <span class="g">"Avg Frame"</span>, <span class="k">"value"</span>: 11.35, <span class="k">"unit"</span>: <span class="g">"ms"</span>, <span class="k">"status"</span>: <span class="g">"ok"</span> },
+    <span class="k">"p99_ms"</span>: { <span class="k">"label"</span>: <span class="g">"P99 Frame"</span>, <span class="k">"value"</span>: 13.5, <span class="k">"unit"</span>: <span class="g">"ms"</span>, <span class="k">"status"</span>: <span class="g">"ok"</span> },
+    <span class="k">"one_percent_low_fps"</span>: { <span class="k">"label"</span>: <span class="g">"1% Low"</span>, <span class="k">"value"</span>: 74.1, <span class="k">"unit"</span>: <span class="g">"fps"</span>, <span class="k">"status"</span>: <span class="g">"ok"</span> },
+    <span class="k">"p99_delta"</span>: { <span class="k">"label"</span>: <span class="g">"P99 Delta"</span>, <span class="k">"value"</span>: <span class="g">"-16.67%"</span>, <span class="k">"status"</span>: <span class="g">"ok"</span> },
+    <span class="k">"draw_calls"</span>: { <span class="k">"label"</span>: <span class="g">"Draw Calls"</span>, <span class="k">"value"</span>: 950, <span class="k">"status"</span>: <span class="g">"ok"</span> },
+    <span class="k">"vram_mb"</span>: { <span class="k">"label"</span>: <span class="g">"VRAM"</span>, <span class="k">"value"</span>: 1650.0, <span class="k">"unit"</span>: <span class="g">"MB"</span>, <span class="k">"status"</span>: <span class="g">"ok"</span> }
+  },
+  <span class="k">"warnings"</span>: [],
+  <span class="k">"pitch_options"</span>: [
+    { <span class="k">"id"</span>: <span class="g">"baseline"</span>, <span class="k">"label"</span>: <span class="g">"Baseline (current)"</span>, <span class="k">"current"</span>: true },
+    { <span class="k">"id"</span>: <span class="g">"candidate"</span>, <span class="k">"label"</span>: <span class="g">"Candidate"</span> }
+  ]
+}</pre>
+    </div>
+  </section>
+
+  <section id="more" class="band">
+    <div class="wrap">
+      <h2>Related Blenz skills</h2>
+      <div class="more-skills">
+        <a href="blenz-game-assets.html">
+          <strong>blenz-game-assets</strong>
+          <span>Inspect .glb/.gltf triangles, bounding boxes, texture resolutions, and VRAM before pitching.</span>
+        </a>
+        <a href="blenz-game-playtesting.html">
+          <strong>blenz-game-playtesting</strong>
+          <span>Automated gameplay scenarios, softlock watchdogs, FPS drop tracking, and bug reports.</span>
+        </a>
+        <a href="blenz-game-baseline.html">
+          <strong>blenz-game-baseline</strong>
+          <span>Universal game engineering standards, genre profiles, and three-screenshot proof rules.</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="wrap">
+      <span class="brand" style="font-size:17px;margin-right:auto"><span class="lamp" aria-hidden="true"></span>Project Blenz</span>
+      <span>Local review for coding agents.</span>
+    </div>
+  </footer>
+
+  <script>
+    if (/^\/pages\//.test(location.pathname)) {
+      document.querySelectorAll('a[href^="../index.html"]').forEach(function (a) {
+        a.setAttribute('href', '/about' + (a.hash || ''));
+      });
+    }
+  </script>
+</body>
+</html>

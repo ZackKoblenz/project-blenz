@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>blenz-game-assets &mdash; Project Blenz Skill</title>
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600..800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="skill-page.css">
+</head>
+<body>
+  <nav>
+    <div class="wrap">
+      <a class="brand" href="../index.html"><span class="lamp" aria-hidden="true"></span>Project Blenz</a>
+      <a class="back" href="../index.html#skills">&larr; All skills</a>
+      <a href="#how">How it works</a>
+      <a href="#who">Who it's for</a>
+      <a href="#example">CLI output</a>
+      <a href="#more">More skills</a>
+    </div>
+  </nav>
+
+  <header class="wrap hero">
+    <div>
+      <div class="eyebrow">Blenz Skill &middot; <code>blenz-game-assets</code></div>
+      <h1>Inspect every <em>3D model &amp; texture</em> before it touches your game</h1>
+      <p class="lead">Stop agents from silently overwriting shipped art or importing 200k-poly props. <code>blenz-game-assets</code> enforces side-by-side approval, runs a zero-dependency asset inspector, and attaches triangle, VRAM, and provenance checks to every Project Blenz pitch.</p>
+      <div class="pill-row">
+        <span class="pill gold">.glb / .gltf 3D viewer</span>
+        <span class="pill mint">50k tri &amp; 64 MB VRAM gates</span>
+        <span class="pill">NPOT &amp; provenance checks</span>
+        <span class="pill">Python stdlib only</span>
+      </div>
+      <div class="cta">
+        <a class="btn gold" href="../index.html#start">Install via Project Blenz</a>
+        <a class="btn line" href="#how">See how it works</a>
+      </div>
+    </div>
+    <figure class="visual-frame">
+      <img src="img/blenz-game-assets.jpg" alt="Project Blenz side-by-side 3D asset pitch showing triangle counts, texture dimensions, VRAM estimate, and provenance metadata">
+      <figcaption>Side-by-side 3D asset review in Project Blenz with automated metrics and budget warnings attached to each candidate.</figcaption>
+    </figure>
+  </header>
+
+  <section id="how" class="band alt">
+    <div class="wrap">
+      <div class="eyebrow">How it works</div>
+      <h2>Three steps from candidate file to approved swap</h2>
+      <p class="lead">Agents load <code>blenz-game-assets</code> alongside <code>blenz-game-baseline</code> before creating, generating, importing, replacing, renaming, or deleting any asset file.</p>
+      <div class="grid-3">
+        <article class="card">
+          <span class="step-num">01</span>
+          <h3>Trigger before touching files</h3>
+          <p>When asked to build or replace a model, texture, sprite, or animation, the agent builds candidates beside the shipped asset instead of overwriting it, leaves unused files intact, and checks Blender meshes for z-fighting, floating parts, and bad normals.</p>
+        </article>
+        <article class="card">
+          <span class="step-num">02</span>
+          <h3>Run <code>inspect_asset.py</code></h3>
+          <p>Before pitching any <code>.glb</code>, <code>.gltf</code>, <code>.png</code>, <code>.jpg</code>, or <code>.wav</code>, the agent runs the bundled stdlib inspector with your triangle budget and provenance string, extracting exact geometry, texture, bounding-box, and VRAM metrics.</p>
+        </article>
+        <article class="card">
+          <span class="step-num">03</span>
+          <h3>Pitch side by side in Blenz</h3>
+          <p>The agent pitches the shipped asset (<code>"current": true</code>) beside candidates in Blenz's 3D viewer &mdash; or three matched-lighting renders for non-glTF formats &mdash; with <code>metrics</code> and <code>warnings</code> attached, and swaps files only after you decide.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="who" class="band">
+    <div class="wrap">
+      <div class="grid-2">
+        <article class="card">
+          <h3>Who &amp; what it's for</h3>
+          <ul class="list">
+            <li><b>3D artists &amp; technical artists</b> reviewing AI-generated or agent-exported <code>.glb</code>/<code>.gltf</code> props, characters, and architectural pieces before they enter production scenes.</li>
+            <li><b>Solo &amp; indie game devs</b> who want every texture, sprite sheet, and mesh upgrade compared side by side against the shipped version rather than overwritten in place.</li>
+            <li><b>Blender-to-engine pipelines</b> pairing Blender QA checks (<code>blender-asset-qa</code>) and three-view in-game screenshots with automated file-level budget enforcement.</li>
+            <li><b>Teams tracking asset provenance</b> who need every shipped file tagged with its origin (in-house, generator tool, or shippable license) before release.</li>
+          </ul>
+        </article>
+        <article class="card">
+          <h3>What it measures &amp; catches</h3>
+          <ul class="list">
+            <li><b>Triangle &amp; mesh budgets:</b> counts triangles, vertices, meshes, materials, nodes, and animations; flags models exceeding <code>--budget-tris</code> (default <code>50,000</code>).</li>
+            <li><b>Texture &amp; VRAM limits:</b> inspects embedded and external PNG/JPEG textures, estimates VRAM with a <code>1.33&times;</code> mipmap factor plus geometry buffers, and warns on non-power-of-two sizes, textures <code>&gt; 2048 px</code>, or VRAM <code>&gt; 64.0 MB</code>.</li>
+            <li><b>World bounds &amp; broken refs:</b> computes real-world bounding box dimensions in meters from accessor min/max and flags missing external buffers or texture files.</li>
+            <li><b>Provenance &amp; QA discipline:</b> warns when provenance is missing from <code>--provenance</code> or glTF <code>asset.copyright</code>/<code>extras</code>, and enforces 3 in-game screenshots before marking work done.</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="example" class="band alt">
+    <div class="wrap">
+      <div class="eyebrow">Real CLI &amp; JSON output</div>
+      <h2>One stdlib command, ready for your pitch JSON</h2>
+      <p class="lead"><code>scripts/inspect_asset.py</code> parses GLB/glTF binary buffers, PNG/JPEG headers, and RIFF/WAVE chunks with zero external packages. Run <code>--self-test</code> anytime to verify the inspector.</p>
+      <pre class="term"><span class="d">$</span> <span class="k">python</span> scripts/inspect_asset.py assets/props/workshop_door_v2.glb --budget-tris 12000 --provenance <span class="g">"Blender 4.2, in-house"</span>
+{
+  <span class="k">"file"</span>: <span class="g">"assets/props/workshop_door_v2.glb"</span>,
+  <span class="k">"type"</span>: <span class="g">"glb"</span>,
+  <span class="k">"metrics"</span>: {
+    <span class="k">"triangles"</span>: 14820,
+    <span class="k">"vertices"</span>: 9612,
+    <span class="k">"meshes"</span>: 3,
+    <span class="k">"materials"</span>: 2,
+    <span class="k">"nodes"</span>: 4,
+    <span class="k">"animations"</span>: 1,
+    <span class="k">"textures"</span>: 3,
+    <span class="k">"max_texture_px"</span>: 2048,
+    <span class="k">"texture_resolutions"</span>: [<span class="g">"2048x2048"</span>, <span class="g">"1500x1500"</span>, <span class="g">"1024x1024"</span>],
+    <span class="k">"dimensions"</span>: <span class="g">"1.04 x 2.18 x 0.14 m"</span>,
+    <span class="k">"estimated_vram_mb"</span>: 38.412,
+    <span class="k">"file_size_kb"</span>: 4128.65,
+    <span class="k">"provenance"</span>: <span class="g">"Blender 4.2, in-house"</span>
+  },
+  <span class="k">"warnings"</span>: [
+    <span class="c">"High triangle count: 14,820 exceeds budget (12,000)"</span>,
+    <span class="c">"Non-power-of-two textures: 1500x1500"</span>
+  ]
+}</pre>
+    </div>
+  </section>
+
+  <section id="more" class="band">
+    <div class="wrap">
+      <h2>Related Blenz skills</h2>
+      <div class="more-skills">
+        <a href="blenz-game-baseline.html">
+          <strong>blenz-game-baseline</strong>
+          <span>Universal game engineering rules, three-screenshot visual proof, and opt-in genre profiles.</span>
+        </a>
+        <a href="blenz-game-performance.html">
+          <strong>blenz-game-performance</strong>
+          <span>60/120 fps frame-time, draw-call, and VRAM budgets with before/after A/B telemetry checks.</span>
+        </a>
+        <a href="blenz-game-audio.html">
+          <strong>blenz-game-audio</strong>
+          <span>Dedicated audio house rules with LUFS, true-peak clipping, silence, and loop-seam analysis.</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="wrap">
+      <span class="brand" style="font-size:17px;margin-right:auto"><span class="lamp" aria-hidden="true"></span>Project Blenz</span>
+      <span>Local review for coding agents.</span>
+    </div>
+  </footer>
+
+  <script>
+    if (/^\/pages\//.test(location.pathname)) {
+      document.querySelectorAll('a[href^="../index.html"]').forEach(function (a) {
+        a.setAttribute('href', '/about' + (a.hash || ''));
+      });
+    }
+  </script>
+</body>
+</html>

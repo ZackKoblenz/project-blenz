@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>blenz-game-ui — Project Blenz Skill</title>
+<meta name="description" content="Diegetic-first game UI rules, HUD safe-area margins, 2-line subtitle discipline, and automated ui_audit.py resolution and WCAG contrast checks.">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="skill-page.css">
+</head>
+<body>
+
+<nav aria-label="Primary">
+  <div class="wrap">
+    <a class="brand" href="../index.html"><span class="lamp" aria-hidden="true"></span>Project Blenz</a>
+    <a class="back" href="../index.html#skills">&larr; All skills</a>
+    <a href="#how">How it works</a>
+    <a href="#who">Who it's for</a>
+    <a href="#example">Example</a>
+    <a href="#more">More skills</a>
+  </div>
+</nav>
+
+<main>
+  <header class="wrap hero">
+    <div>
+      <div class="eyebrow">Blenz Skill &middot; <code>blenz-game-ui</code></div>
+      <h1>Put UI <em>in the world first</em>, then audit every pixel.</h1>
+      <p class="lead">Replaces cluttered HUDs, floating story labels, and "Locked" nag prompts with diegetic props, tight safe areas, and 2-line subtitles. Ships with <code>ui_audit.py</code> to verify multi-resolution screenshots, safe-area bounds, and WCAG 2.1 contrast before pitching to Project Blenz.</p>
+      <div class="pill-row">
+        <span class="pill gold">Diegetic-first UI</span>
+        <span class="pill mint">Stdlib Python 3</span>
+        <span class="pill">WCAG 2.1 &amp; safe areas</span>
+        <span class="pill">Blenz overlay ready</span>
+      </div>
+      <div class="cta">
+        <a class="btn gold" href="../index.html#start">Install via Project Blenz</a>
+        <a class="btn line" href="#how">See how it works</a>
+      </div>
+    </div>
+    <figure class="visual-frame">
+      <img src="img/blenz-game-ui.jpg" alt="Game UI safe-area overlay, diegetic prop layout, and WCAG contrast audit in Project Blenz">
+      <figcaption>Action-safe (5%) and title-safe (10%) overlays, multi-aspect capture checks, and WCAG contrast verification inside Project Blenz.</figcaption>
+    </figure>
+  </header>
+
+  <section id="how" class="band alt">
+    <div class="wrap">
+      <div class="eyebrow">Workflow</div>
+      <h2>How it works, from design to safe-area review</h2>
+      <p class="lead">Pairs standing game-UI taste with a zero-dependency screenshot auditor so agents never ship clipped HUDs or unreadable subtitles.</p>
+      <div class="grid-3">
+        <article class="card">
+          <span class="step-num">01</span>
+          <h3>Design diegetic &amp; minimal first</h3>
+          <p>Before building a HUD, menu, subtitle strip, or prompt, the agent loads <code>blenz-game-ui</code> alongside <code>blenz-game-baseline</code>. State moves onto in-world props (job slips, time cards, corkboards), HUDs pin only essentials, and prompts appear strictly when an action works right now.</p>
+        </article>
+        <article class="card">
+          <span class="step-num">02</span>
+          <h3>Capture &amp; run <code>ui_audit.py</code></h3>
+          <p>The agent captures the changed UI across target aspect ratios (<code>1080p</code>, <code>1440p</code>, <code>4k</code>, <code>steam-deck</code>, <code>ultrawide</code>, <code>mobile</code>) and runs <code>scripts/ui_audit.py</code>. It parses PNG/JPEG headers directly, computes 5% action-safe and 10% title-safe boxes, flags missing or low-res captures, and scores WCAG 2.1 contrast.</p>
+        </article>
+        <article class="card">
+          <span class="step-num">03</span>
+          <h3>Pitch with Blenz UI overlays</h3>
+          <p>Big UI changes are staged as reviewable screenshots on the Project Blenz pitch board with the <code>ui_audit.py</code> JSON attached. Setting <code>"ui_review": true</code> turns on Blenz's interactive safe-area and accessibility overlays so you inspect margins and legibility straight on the captures.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="who" class="band">
+    <div class="wrap">
+      <div class="eyebrow">Scope &amp; guardrails</div>
+      <h2>Built for legible, uncluttered game interfaces</h2>
+      <div class="grid-2">
+        <article class="card">
+          <h3>Who &amp; what it's for</h3>
+          <ul class="list">
+            <li><b>First-person &amp; atmospheric games</b> where floating quest markers and modern flat panels break immersion&mdash;props open full-screen with their real layout and tilt instead.</li>
+            <li><b>Multi-aspect PC &amp; handheld releases</b> targeting 16:9 desktop, 16:10 Steam Deck (1280&times;800), 21:9 ultrawide (2560&times;1080), and portrait mobile without clipped corners.</li>
+            <li><b>Agents editing HUDs &amp; menus</b> that cannot judge visual polish headlessly and need concrete pixel metrics, headless logic tests, and three real screenshots before claiming done.</li>
+            <li><b>Accessibility-minded teams</b> enforcing WCAG AA/AAA text contrast, 2-line subtitle pacing, a ~200-line dialogue log, and a "reduced HUD motion" toggle.</li>
+          </ul>
+        </article>
+        <article class="card">
+          <h3>What it catches &amp; enforces</h3>
+          <ul class="list">
+            <li><b>Zero nag prompts:</b> look ray passes through unusable objects&mdash;no "Not yet", "Needs X", or "Locked" prompts; interact prompt sits ~140 px below a ~20 px crosshair at 1280&times;720.</li>
+            <li><b>Subtitle &amp; HUD discipline:</b> max 2 subtitle lines (third bumps oldest with ~0.6 s fade), deduplicated repeats, speaker names, and one contextual prompt at a time.</li>
+            <li><b>Safe-area math:</b> 80 px left/right and 64 px top/bottom title-safe margin on 1280&times;720; <code>ui_audit.py</code> computes 5% action-safe and 10% title-safe bounds for every capture.</li>
+            <li><b>Automated audit warnings:</b> flags captures below 1280&times;720, non-standard aspect ratios, odd-pixel fractional scaling, missing target presets, and WCAG contrast below 4.5:1 (AA normal) or 3.0:1 (AA large).</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="example" class="band alt">
+    <div class="wrap">
+      <div class="eyebrow">Real CLI output</div>
+      <h2><code>ui_audit.py</code> JSON ready for Project Blenz</h2>
+      <p class="lead">Stdlib-only Python 3. Reads PNG and JPEG headers directly and emits the exact <code>ui_review</code>, <code>metrics</code>, and <code>warnings</code> payload for a Blenz pitch option.</p>
+      <pre class="term"><span class="d">$</span> python scripts/ui_audit.py hud_1080p.png hud_deck.png hud_ultrawide.png \
+    --targets 1080p,steam-deck,ultrawide \
+    --contrast "#F5E6C8,#1C1917"
+
+{
+  <span class="k">"ui_review"</span>: <span class="g">true</span>,
+  <span class="k">"metrics"</span>: {
+    <span class="k">"screenshot_count"</span>: 3,
+    <span class="k">"aspect_ratios_covered"</span>: [<span class="g">"16:10"</span>, <span class="g">"16:9"</span>, <span class="g">"21:9"</span>],
+    <span class="k">"missing_target_aspect_ratios"</span>: [],
+    <span class="k">"screenshots"</span>: [
+      {
+        <span class="k">"file"</span>: <span class="g">"hud_1080p.png"</span>, <span class="k">"format"</span>: <span class="g">"PNG"</span>, <span class="k">"width"</span>: 1920, <span class="k">"height"</span>: 1080,
+        <span class="k">"aspect_ratio"</span>: <span class="g">"16:9"</span>, <span class="k">"is_standard_aspect"</span>: <span class="g">true</span>,
+        <span class="k">"safe_areas"</span>: {
+          <span class="k">"action_safe"</span>: { <span class="k">"inset_pct"</span>: 5,  <span class="k">"x"</span>: 96,  <span class="k">"y"</span>: 54,  <span class="k">"width"</span>: 1728, <span class="k">"height"</span>: 972 },
+          <span class="k">"title_safe"</span>:  { <span class="k">"inset_pct"</span>: 10, <span class="k">"x"</span>: 192, <span class="k">"y"</span>: 108, <span class="k">"width"</span>: 1536, <span class="k">"height"</span>: 864 }
+        }
+      }
+    ],
+    <span class="k">"contrast_checks"</span>: [
+      {
+        <span class="k">"fg"</span>: <span class="g">"#F5E6C8"</span>, <span class="k">"bg"</span>: <span class="g">"#1C1917"</span>, <span class="k">"ratio"</span>: <span class="g">14.19</span>,
+        <span class="k">"aa_normal"</span>: <span class="g">true</span>, <span class="k">"aa_large"</span>: <span class="g">true</span>, <span class="k">"aaa_normal"</span>: <span class="g">true</span>, <span class="k">"aaa_large"</span>: <span class="g">true</span>
+      }
+    ]
+  },
+  <span class="k">"warnings"</span>: []
+}</pre>
+    </div>
+  </section>
+
+  <section id="more" class="band">
+    <div class="wrap">
+      <div class="eyebrow">Related skills</div>
+      <h2>Pair game UI with these skills</h2>
+      <div class="more-skills">
+        <a href="blenz-game-baseline.html">
+          <strong>blenz-game-baseline</strong>
+          <span>Universal writing rules, American English, debug menus, and opt-in genre profiles.</span>
+        </a>
+        <a href="blenz-game-assets.html">
+          <strong>blenz-game-assets</strong>
+          <span>Sourcing, naming, 3D mesh/normal checks, and side-by-side art pitches.</span>
+        </a>
+        <a href="blenz-game-playtesting.html">
+          <strong>blenz-game-playtesting</strong>
+          <span>Structured playtest capture, triage, and readability checks with real players.</span>
+        </a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Project Blenz &middot; Local review hub &amp; skill suite for game-dev agents</span>
+    <a href="../index.html#skills">All skills</a>
+    <a href="../index.html#start">Quick start</a>
+  </div>
+</footer>
+
+<script>
+if (/^\/pages\//.test(location.pathname)) {
+  document.querySelectorAll('a[href^="../index.html"]').forEach(function (a) {
+    var hash = a.getAttribute('href').split('#')[1];
+    a.setAttribute('href', hash ? '/about#' + hash : '/about');
+  });
+  var navWrap = document.querySelector('nav .wrap');
+  if (navWrap) {
+    var inbox = document.createElement('a');
+    inbox.className = 'back';
+    inbox.href = '/';
+    inbox.textContent = 'Open inbox';
+    navWrap.appendChild(inbox);
+  }
+}
+</script>
+</body>
+</html>

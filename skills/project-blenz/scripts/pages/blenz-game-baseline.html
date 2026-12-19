@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>blenz-game-baseline — Project Blenz Skill</title>
+<meta name="description" content="House style, writing discipline, debug-first habits, and opt-in genre profiles for AI agents building games in any engine.">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="skill-page.css">
+</head>
+<body>
+
+<nav aria-label="Primary">
+  <div class="wrap">
+    <a class="brand" href="../index.html"><span class="lamp" aria-hidden="true"></span>Project Blenz</a>
+    <a class="back" href="../index.html#skills">&larr; All skills</a>
+    <a href="#how">How it works</a>
+    <a href="#who">Who it's for</a>
+    <a href="#example">Example</a>
+    <a href="#more">More skills</a>
+  </div>
+</nav>
+
+<main>
+  <header class="wrap hero">
+    <div>
+      <div class="eyebrow">Blenz Skill &middot; <code>blenz-game-baseline</code></div>
+      <h1>House style &amp; <em>opt-in genre profiles</em> for every game build.</h1>
+      <p class="lead">Loads before an agent writes a single line of dialogue, scopes a milestone, or spawns subagents. Enforces sincere American English writing, fun-first triage, debug tools from day one, and four opt-in genre profiles so horror rules never leak into a cozy puzzle game.</p>
+      <div class="pill-row">
+        <span class="pill gold">Universal foundation</span>
+        <span class="pill mint">4 opt-in genre profiles</span>
+        <span class="pill">Engine-agnostic</span>
+        <span class="pill">Blenz integrated</span>
+      </div>
+      <div class="cta">
+        <a class="btn gold" href="../index.html#start">Install via Project Blenz</a>
+        <a class="btn line" href="#how">See how it works</a>
+      </div>
+    </div>
+    <figure class="visual-frame">
+      <img src="img/blenz-game-baseline.jpg" alt="Project Blenz game baseline rules, genre profiles, and three-screenshot review workflow">
+      <figcaption>Precedence stack, opt-in genre profiles (horror, action, cozy-puzzle, narrative-sim), and mandatory three-screenshot visual checks.</figcaption>
+    </figure>
+  </header>
+
+  <section id="how" class="band alt">
+    <div class="wrap">
+      <div class="eyebrow">Workflow</div>
+      <h2>How it works, from trigger to pitch</h2>
+      <p class="lead">Instead of correcting the same AI habits every session, the baseline runs as a standing contract with a clear precedence order.</p>
+      <div class="grid-3">
+        <article class="card">
+          <span class="step-num">01</span>
+          <h3>Trigger &amp; profile selection</h3>
+          <p>Before writing game text, planning a jam, or spawning feature subagents, the agent checks the repo root for <code>blenz-profile.md</code> (or a <code>Profile:</code> line in <code>AGENTS.md</code> / <code>CLAUDE.md</code>). It loads only declared profiles&mdash;<code>horror</code>, <code>action</code>, <code>cozy-puzzle</code>, or <code>narrative-sim</code>&mdash;and defaults to universal rules otherwise.</p>
+        </article>
+        <article class="card">
+          <span class="step-num">02</span>
+          <h3>Enforce writing, build &amp; debug rules</h3>
+          <p>Every line of dialogue, lore, UI copy, and store text follows American English and "say it straight" (no winking tag lines, show don't tell, literal continuity). Systems ship in isolated worktrees with headless import/test checks, a debug menu (god mode, noclip, hitboxes, speed scale), and a release-safe <strong>Show FPS</strong> toggle.</p>
+        </article>
+        <article class="card">
+          <span class="step-num">03</span>
+          <h3>Verify visually &amp; pitch on Blenz</h3>
+          <p>Any visible change requires three real in-game screenshots from distinct views, checked by the agent first. Shipped art and audio are never overwritten directly&mdash;candidates sit side by side (<code>_old</code> vs <code>_new</code>) for owner approval on the Project Blenz board, and every <code>.md</code> design doc gets a companion HTML visual page.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="who" class="band">
+    <div class="wrap">
+      <div class="eyebrow">Scope &amp; guardrails</div>
+      <h2>Built for real game production</h2>
+      <div class="grid-2">
+        <article class="card">
+          <h3>Who &amp; what it's for</h3>
+          <ul class="list">
+            <li><b>Solo devs &amp; indie teams</b> running AI coding agents across Godot, Unity, Unreal, or web engines who want consistent taste across every session.</li>
+            <li><b>Multi-agent feature builds</b> where subagents work in separate worktrees/branches and need explicit ownership rules, sub-scene wiring lists, and a structured report format.</li>
+            <li><b>Game jams &amp; tight milestones</b> that need fun-first triage: ship fun features over polish, freeze content a day early, and block only crashes, soft locks, lost saves, and run-ending desyncs.</li>
+            <li><b>Narrative-heavy &amp; atmospheric games</b> that maintain a single story canon doc (<code>docs/STORY_GUIDE.md</code>) and per-character sheets separating canon from proposed traits.</li>
+          </ul>
+        </article>
+        <article class="card">
+          <h3>What it catches &amp; enforces</h3>
+          <ul class="list">
+            <li><b>Rule precedence stack:</b> 1) owner's direct words, 2) project instructions &amp; <code>blenz-profile.md</code>, 3) active genre profile, 4) universal defaults.</li>
+            <li><b>Winking dialogue &amp; Britishisms:</b> strips meta tags ("Probably.", "Don't ask.", "...anyway."), enforces show-don't-tell, American English spelling/vocab, and month-first dates (<code>12/23</code>, <code>Dec 23</code>).</li>
+            <li><b>Debug menu from build one:</b> god mode, noclip, move-speed and time-scale controls, through-wall hitbox &amp; AI sight-cone overlays, plus headless-callable commands stripped from release builds.</li>
+            <li><b>Honest headless limits:</b> forbids claiming feel, pacing, tone, or audio mix is good without a human playtest; requires three screenshots for visible work and side-by-side Blenz pitches for asset swaps.</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="example" class="band alt">
+    <div class="wrap">
+      <div class="eyebrow">In practice</div>
+      <h2>Declaring a profile &amp; applying the stack</h2>
+      <p class="lead">Drop a two-line <code>blenz-profile.md</code> at your project root. Agents resolve the active genre profile(s) automatically and paste the required rules into every subagent brief.</p>
+      <pre class="term"><span class="d"># 1. Project root: blenz-profile.md</span>
+<span class="k">Profile:</span> horror, narrative-sim
+<span class="k">Notes:</span> First-person stealth; checkpoints at safe rooms; keep cast voice grounded.
+
+<span class="d"># 2. Agent resolves precedence before writing or spawning subagents</span>
+<span class="g">[loaded]</span> blenz-game-baseline/SKILL.md          <span class="d"># universal rules (American English, debug menu, 3-shot check)</span>
+<span class="g">[loaded]</span> references/profiles/horror.md         <span class="d"># chase/threat rules, looping levels, checkpoints, sincere dread</span>
+<span class="g">[loaded]</span> references/profiles/narrative-sim.md  <span class="d"># explicit story state, grounded consequences, voice discipline</span>
+
+<span class="d"># 3. Dialogue check caught before commit ("Say it straight")</span>
+<span class="c">- REJECTED:</span> "Feed the reindeer. Probably. Don't ask why the stall's empty."
+<span class="g">+ ACCEPTED:</span> "Feed the reindeer."   <span class="d"># empty stall does the work; zero narrator wink</span>
+
+<span class="d"># 4. Verification &amp; Blenz handoff (Godot example)</span>
+$ godot --headless --path . --import                              <span class="g"># 0 ERROR lines</span>
+$ godot --headless --path . res://tests/test_safe_room.tscn       <span class="g"># PASS (4/4 assertions)</span>
+<span class="k">Report:</span> files changed, debug commands added, 3 in-game screenshots, human playtest items</pre>
+    </div>
+  </section>
+
+  <section id="more" class="band">
+    <div class="wrap">
+      <div class="eyebrow">Related skills</div>
+      <h2>Pair the baseline with specialist skills</h2>
+      <div class="more-skills">
+        <a href="blenz-game-ui.html">
+          <strong>blenz-game-ui</strong>
+          <span>Diegetic UI, HUD safe areas, 2-line subtitles, and automated <code>ui_audit.py</code> checks.</span>
+        </a>
+        <a href="blenz-game-audio.html">
+          <strong>blenz-game-audio</strong>
+          <span>Loudness targets, bus mixing, scare pacing, and <code>analyze_audio.py</code> LUFS/loop metrics.</span>
+        </a>
+        <a href="blenz-game-narrative.html">
+          <strong>blenz-game-narrative</strong>
+          <span>Deep dialogue craft, branching state, canon tracking, and voice consistency across casts.</span>
+        </a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Project Blenz &middot; Local review hub &amp; skill suite for game-dev agents</span>
+    <a href="../index.html#skills">All skills</a>
+    <a href="../index.html#start">Quick start</a>
+  </div>
+</footer>
+
+<script>
+if (/^\/pages\//.test(location.pathname)) {
+  document.querySelectorAll('a[href^="../index.html"]').forEach(function (a) {
+    var hash = a.getAttribute('href').split('#')[1];
+    a.setAttribute('href', hash ? '/about#' + hash : '/about');
+  });
+  var navWrap = document.querySelector('nav .wrap');
+  if (navWrap) {
+    var inbox = document.createElement('a');
+    inbox.className = 'back';
+    inbox.href = '/';
+    inbox.textContent = 'Open inbox';
+    navWrap.appendChild(inbox);
+  }
+}
+</script>
+</body>
+</html>

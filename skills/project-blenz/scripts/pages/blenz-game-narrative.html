@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>blenz-game-narrative · Project Blenz Skill</title>
+<meta name="description" content="House rules and automated script checker for game dialogue, world canon, character voice sheets, subtitle pacing, branching flags, and blind pitch comparisons in Project Blenz.">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="skill-page.css">
+</head>
+<body>
+
+<nav aria-label="Primary">
+  <div class="wrap">
+    <a class="brand" href="../index.html"><span class="lamp" aria-hidden="true"></span>Project Blenz</a>
+    <a class="back" href="../index.html#skills">← All skills</a>
+    <a href="#how">How it works</a>
+    <a href="#who">Who &amp; what</a>
+    <a href="#example">CLI example</a>
+    <a href="#more">More skills</a>
+  </div>
+</nav>
+
+<main>
+  <section class="wrap hero">
+    <div>
+      <div class="eyebrow">Blenz Skill · <code>blenz-game-narrative</code></div>
+      <h1>Keep every line in voice, <em>in canon</em>, and readable on screen.</h1>
+      <p class="lead">House rules and a stdlib Python checker for game dialogue, lore, barks, and branching scripts—catching oversized subtitles, banned anachronisms, and broken jumps before you pitch blind rewrites in Project Blenz.</p>
+      <div class="pill-row">
+        <span class="pill gold">42-char subtitle cap</span>
+        <span class="pill mint">Ink · Yarn · JSON · MD</span>
+        <span class="pill">Blind A/B pitching</span>
+        <span class="pill">Canon &amp; branch checker</span>
+      </div>
+      <div class="cta">
+        <a class="btn gold" href="../index.html#start">Install via Project Blenz</a>
+        <a class="btn line" href="#how">See how it works</a>
+      </div>
+    </div>
+    <figure class="visual-frame">
+      <img src="img/blenz-game-narrative.jpg" alt="Project Blenz blind dialogue comparison showing two Warden intro candidates with subtitle length and canon check metrics">
+      <figcaption>Pitch dialogue rewrites blind on the Project Blenz board with automated subtitle and canon metrics beside the text.</figcaption>
+    </figure>
+  </section>
+
+  <section id="how" class="band alt">
+    <div class="wrap">
+      <div class="eyebrow">Workflow</div>
+      <h2>How <code>blenz-game-narrative</code> works</h2>
+      <p class="lead">From first draft to owner sign-off, every dialogue edit follows a three-stage loop.</p>
+      <div class="grid-3">
+        <article class="card">
+          <span class="step-num">01</span>
+          <h3>Load rules before drafting</h3>
+          <p>The agent loads <code>blenz-game-narrative</code> alongside <code>blenz-game-baseline</code> before touching any script, bark, codex entry, or lore doc. It reads your canon bible (<code>docs/canon.md</code> and <code>docs/narrative/canon.json</code>), respects voice sheets, and keeps dialogue IDs stable for VO, localization, and saves.</p>
+        </article>
+        <article class="card">
+          <span class="step-num">02</span>
+          <h3>Run <code>check_narrative.py</code></h3>
+          <p>The bundled Python 3 stdlib checker parses Markdown, JSON, Ink, Yarn, or plain <code>Speaker: Line</code> files. It flags oversized subtitles, unknown or misspelled speakers (with fuzzy suggestions), global and per-speaker banned words, duplicate IDs, and broken branch targets—emitting JSON <code>metrics</code> and <code>warnings</code>.</p>
+        </article>
+        <article class="card">
+          <span class="step-num">03</span>
+          <h3>Pitch blind variants in Blenz</h3>
+          <p>Agents never overwrite shipped dialogue directly. They submit a pitch with the shipped line marked <code>"current": true</code> and <code>"blind": true</code> enabled, attaching checker metrics to each option so you judge voice and pacing on the page without bias before anything merges.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="who" class="band">
+    <div class="wrap">
+      <div class="eyebrow">Scope &amp; guardrails</div>
+      <h2>Built for interactive scripts, not generic prose</h2>
+      <div class="grid-2">
+        <article class="card">
+          <h3>Who &amp; what it's for</h3>
+          <ul class="list">
+            <li><b>Narrative designers &amp; solo devs</b> maintaining a living world bible across acts, quests, and localization passes.</li>
+            <li><b>Branching RPG, adventure, and visual novel teams</b> writing in Ink, Yarn Spinner, JSON dialogue tables, or Markdown scripts.</li>
+            <li><b>Gameplay &amp; combat scripters</b> drafting crisp barks, radio/PA callouts, and short in-world notes players read mid-action.</li>
+            <li><b>Voice &amp; tone polish rounds</b> where you want blind A/B comparisons against shipped lines in Project Blenz.</li>
+            <li><b>Not for</b> out-of-game marketing copy, technical documentation, or non-game prose.</li>
+          </ul>
+        </article>
+        <article class="card">
+          <h3>What it checks &amp; enforces</h3>
+          <ul class="list">
+            <li><b>Canon tiers:</b> separates established canon, in-world rumors, and open questions—no silent retcons of shipped facts.</li>
+            <li><b>Voice sheets &amp; hide-the-name test:</b> distinct cadence and vocabulary per speaker, plus global and per-speaker forbidden words.</li>
+            <li><b>Subtitle &amp; bark budgets:</b> max 42 chars/line, 2 lines (84 chars/block), 15–20 chars/sec reading speed (min 1.2s on screen), barks ≤8 words, PA ~12 words, notes ~120 words.</li>
+            <li><b>Continuity &amp; stable IDs:</b> tracks who knows what and when; guards dialogue IDs referenced by VO, loc tables, and save data.</li>
+            <li><b>Branch hygiene:</b> scoped state flags (<code>act1_met_warden</code>), early reconvergence, zero dangling jumps or duplicate IDs.</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="example" class="band alt">
+    <div class="wrap">
+      <div class="eyebrow">Real CLI output</div>
+      <h2>Automated script check in one command</h2>
+      <p class="lead">Run <code>check_narrative.py</code> against any script and canon glossary. Its JSON output drops straight into a Project Blenz pitch option.</p>
+      <pre class="term"><span class="d">$</span> python scripts/check_narrative.py scenes/act1_gate.ink --canon docs/narrative/canon.json
+{
+  <span class="k">"file"</span>: "scenes/act1_gate.ink",
+  <span class="k">"format"</span>: "ink",
+  <span class="k">"ok"</span>: <span class="c">false</span>,
+  <span class="k">"metrics"</span>: {
+    <span class="k">"line_count"</span>: 2,
+    <span class="k">"word_count"</span>: 22,
+    <span class="k">"unique_speakers"</span>: 2,
+    <span class="k">"avg_chars_per_line"</span>: 60.5,
+    <span class="k">"max_chars_per_line"</span>: 97,
+    <span class="k">"est_reading_seconds"</span>: 7.1,
+    <span class="k">"node_count"</span>: 2,
+    <span class="k">"branch_count"</span>: 2,
+    <span class="k">"warning_count"</span>: 5
+  },
+  <span class="k">"warnings"</span>: [
+    {<span class="k">"code"</span>: <span class="c">"duplicate_id"</span>,      <span class="k">"severity"</span>: <span class="c">"error"</span>,   <span class="k">"line"</span>: 3, <span class="k">"message"</span>: "Duplicate dialogue/node ID 'line_01' (first seen at line 2)."},
+    {<span class="k">"code"</span>: <span class="k">"subtitle_too_long"</span>, <span class="k">"severity"</span>: <span class="k">"warning"</span>, <span class="k">"line"</span>: 3, <span class="k">"message"</span>: "Subtitle exceeds limit: 97 chars (max 84)."},
+    {<span class="k">"code"</span>: <span class="c">"unknown_speaker"</span>,   <span class="k">"severity"</span>: <span class="c">"error"</span>,   <span class="k">"line"</span>: 3, <span class="k">"message"</span>: "Unknown speaker 'Wardn'. Did you mean 'Warden'?"},
+    {<span class="k">"code"</span>: <span class="k">"banned_term"</span>,       <span class="k">"severity"</span>: <span class="k">"warning"</span>, <span class="k">"line"</span>: 3, <span class="k">"message"</span>: "Banned/anachronistic term 'smartphone' found."},
+    {<span class="k">"code"</span>: <span class="c">"broken_branch"</span>,     <span class="k">"severity"</span>: <span class="c">"error"</span>,   <span class="k">"line"</span>: 4, <span class="k">"message"</span>: "Broken branch target 'missing_knot'."}
+  ]
+}</pre>
+    </div>
+  </section>
+
+  <section id="more" class="band">
+    <div class="wrap">
+      <div class="eyebrow">Related skills</div>
+      <h2>Pair it with the rest of your pipeline</h2>
+      <div class="more-skills">
+        <a href="blenz-game-baseline.html">
+          <strong>blenz-game-baseline</strong>
+          <span>American English, deadpan tone, anti-winking dialogue rules, and core game dev standards.</span>
+        </a>
+        <a href="blenz-game-audio.html">
+          <strong>blenz-game-audio</strong>
+          <span>Loudness targets, voiceover/SFX normalization, and side-by-side audio auditioning in Blenz.</span>
+        </a>
+        <a href="blenz-game-ui.html">
+          <strong>blenz-game-ui</strong>
+          <span>Subtitle legibility, typography scale, contrast checks, and HUD layout review.</span>
+        </a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Project Blenz · Local review hub &amp; skill pack for AI coding agents</span>
+    <a href="../index.html#skills">All skills</a>
+    <a href="../index.html#start">Install</a>
+  </div>
+</footer>
+
+<script>
+if (/^\/pages\//.test(location.pathname)) {
+  document.querySelectorAll('a[href^="../index.html"]').forEach(a => {
+    a.setAttribute('href', a.getAttribute('href').replace('../index.html', '/about'));
+  });
+}
+</script>
+</body>
+</html>

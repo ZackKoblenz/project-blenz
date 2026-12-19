@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>blenz-game-playtesting &mdash; Project Blenz Skill</title>
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600..800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="skill-page.css">
+</head>
+<body>
+  <nav>
+    <div class="wrap">
+      <a class="brand" href="../index.html"><span class="lamp" aria-hidden="true"></span>Project Blenz</a>
+      <a class="back" href="../index.html#skills">&larr; All skills</a>
+      <a href="#how">How it works</a>
+      <a href="#who">Who it's for</a>
+      <a href="#example">CLI output</a>
+      <a href="#more">More skills</a>
+    </div>
+  </nav>
+
+  <header class="wrap hero">
+    <div>
+      <div class="eyebrow">Blenz Skill &middot; <code>blenz-game-playtesting</code></div>
+      <h1>Catch <em>softlocks &amp; save loss</em> before a human touches the build</h1>
+      <p class="lead">Agents cannot feel a game, so they should never claim a build "feels good." <code>blenz-game-playtesting</code> structures six automated gameplay scenarios across Godot, Unity, Unreal, and WebGL, aggregates logs into triaged bug reports, and pitches build health to Project Blenz.</p>
+      <div class="pill-row">
+        <span class="pill gold">6 gameplay scenario suites</span>
+        <span class="pill mint">Softlock &amp; save-loss blockers</span>
+        <span class="pill">30 / 60 FPS drop tracking</span>
+        <span class="pill">Godot &middot; Unity &middot; Unreal &middot; WebGL</span>
+      </div>
+      <div class="cta">
+        <a class="btn gold" href="../index.html#start">Install via Project Blenz</a>
+        <a class="btn line" href="#how">See how it works</a>
+      </div>
+    </div>
+    <figure class="visual-frame">
+      <img src="img/blenz-game-playtesting.jpg" alt="Project Blenz playtest review pitch displaying pass rate, blocker warnings, FPS floor, and captured failure screenshots">
+      <figcaption>Automated playtest pitch in Project Blenz pairing the generated Markdown bug report with captured failure screenshots and build metrics.</figcaption>
+    </figure>
+  </header>
+
+  <section id="how" class="band alt">
+    <div class="wrap">
+      <div class="eyebrow">How it works</div>
+      <h2>Three steps from automated harness to go/no-go review</h2>
+      <p class="lead">Agents load <code>blenz-game-playtesting</code> alongside <code>blenz-game-baseline</code> and <code>project-blenz</code> before writing playtest harnesses, running gameplay checks, or triaging playtest bugs.</p>
+      <div class="grid-3">
+        <article class="card">
+          <span class="step-num">01</span>
+          <h3>Run six scenario categories</h3>
+          <p>The agent exercises happy path, edge cases, seeded input fuzzing, save/load integrity (including truncated saves), pause/resume, and 5+ scene transition cycles while capturing deterministic <code>&lt;scenario&gt;_&lt;step&gt;_&lt;tag&gt;.png</code> frames.</p>
+        </article>
+        <article class="card">
+          <span class="step-num">02</span>
+          <h3>Aggregate with <code>playtest_report.py</code></h3>
+          <p>The harness emits a JSON or JSONL run log. <code>playtest_report.py</code> validates every record, promotes hidden errors/softlocks/save-loss from <code>pass</code> to <code>fail</code>, ranks bugs by severity, and writes both Markdown and Blenz JSON.</p>
+        </article>
+        <article class="card">
+          <span class="step-num">03</span>
+          <h3>Pitch build health on Blenz</h3>
+          <p>Instead of dumping raw logs in chat, the agent pitches the Markdown report and up to six failure or comparison screenshots with full <code>metrics</code>, <code>warnings</code>, and an explicit <b>Needs human playtest</b> checklist.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="who" class="band">
+    <div class="wrap">
+      <div class="grid-2">
+        <article class="card">
+          <h3>Who &amp; what it's for</h3>
+          <ul class="list">
+            <li><b>Gameplay engineers &amp; QA leads</b> building deterministic smoke, soak, and input-fuzzing harnesses in Godot 4, Unity PlayMode, Unreal Automation, or Playwright/WebGL.</li>
+            <li><b>Solo devs preparing playable builds</b> who want crashes, softlocks, leaked nodes, and corrupted save fallbacks caught automatically before doing feel-focused human playtests.</li>
+            <li><b>Milestone &amp; release reviewers</b> who need a clean go/no-go pitch separating <b>Must-fix</b> ship-blockers from <b>Patch-later</b> polish items.</li>
+            <li><b>Visual regression workflows</b> comparing fixed-camera, fixed-seed golden PNGs and verifying at least three screenshots for every visible change.</li>
+          </ul>
+        </article>
+        <article class="card">
+          <h3>What it measures &amp; catches</h3>
+          <ul class="list">
+            <li><b>Ship-blocker triage:</b> crashes and unhandled exceptions, softlocks (watchdog timeout such as <code>15 s</code> sim time with no progress), save/load data loss, and run-ending desyncs.</li>
+            <li><b>Silent-pass promotion:</b> automatically flips any scenario marked <code>"pass"</code> to <code>"fail"</code> if <code>errors</code>, <code>softlock</code>, or <code>save_loss</code> are recorded, and exits with code <code>1</code>.</li>
+            <li><b>FPS &amp; leak checks:</b> tracks <code>min_fps</code>, <code>avg_fps</code>, and samples below <code>--fps-threshold</code> (default <code>30 FPS</code>, or <code>60 FPS</code> for action games) plus unbounded entity/node growth across scene cycles.</li>
+            <li><b>Artifact &amp; handoff hygiene:</b> optional <code>--check-files</code> verifies captured screenshots exist on disk, and every report ends with a <b>Needs human playtest</b> section for feel, pacing, and mix.</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="example" class="band alt">
+    <div class="wrap">
+      <div class="eyebrow">Real CLI &amp; JSON output</div>
+      <h2>Validate JSONL runs into Markdown + Blenz pitch JSON</h2>
+      <p class="lead"><code>scripts/playtest_report.py</code> uses Python 3 stdlib only, reads JSON or JSONL scenario logs, writes a structured Markdown bug report, and emits a Project Blenz pitch payload. Run <code>--self-test</code> to verify.</p>
+      <pre class="term"><span class="d">$</span> <span class="k">python</span> scripts/playtest_report.py playtest_run.jsonl \
+    --md docs/playtest_report.md \
+    --blenz docs/pitches/playtest-run.json \
+    --fps-threshold 30 --check-files
+
+<span class="d"># docs/pitches/playtest-run.json</span>
+{
+  <span class="k">"id"</span>: <span class="g">"playtest-20261218-v042"</span>,
+  <span class="k">"title"</span>: <span class="g">"Playtest: v0.4.2 (playtest-20261218-v042)"</span>,
+  <span class="k">"question"</span>: <span class="g">"2 ship-blocker(s) found. Triage or confirm fixes before release?"</span>,
+  <span class="k">"metrics"</span>: {
+    <span class="k">"scenarios_total"</span>: 6,
+    <span class="k">"scenarios_passed"</span>: 4,
+    <span class="k">"scenarios_failed"</span>: 2,
+    <span class="k">"scenarios_skipped"</span>: 0,
+    <span class="k">"pass_rate_pct"</span>: 66.67,
+    <span class="k">"errors"</span>: 1,
+    <span class="k">"softlocks"</span>: 1,
+    <span class="k">"save_loss"</span>: 1,
+    <span class="k">"fps_drops"</span>: 2,
+    <span class="k">"fps_threshold"</span>: 30.0,
+    <span class="k">"min_fps"</span>: 19.0,
+    <span class="k">"avg_fps"</span>: 54.2,
+    <span class="k">"screenshots"</span>: 5,
+    <span class="k">"duration_s"</span>: 48.6
+  },
+  <span class="k">"warnings"</span>: [
+    <span class="c">"BLOCKER: 1 softlock(s) detected."</span>,
+    <span class="c">"BLOCKER: 1 save-loss failure(s) detected."</span>,
+    <span class="c">"BLOCKER: 1 unhandled error(s)/exception(s) logged."</span>,
+    <span class="c">"Performance: 2 FPS sample(s) dropped below 30 FPS (min 19 FPS)."</span>,
+    <span class="c">"2 of 6 executed scenario(s) failed."</span>
+  ],
+  <span class="k">"options"</span>: [
+    { <span class="k">"id"</span>: <span class="g">"playtest-report"</span>, <span class="k">"label"</span>: <span class="g">"Full playtest bug report"</span>, <span class="k">"file"</span>: <span class="g">"../playtest_report.md"</span> },
+    { <span class="k">"id"</span>: <span class="g">"screenshot-1"</span>, <span class="k">"label"</span>: <span class="g">"fuzz_night1_softlock.png"</span>, <span class="k">"file"</span>: <span class="g">"captures/fuzz_night1_softlock.png"</span> }
+  ]
+}</pre>
+    </div>
+  </section>
+
+  <section id="more" class="band">
+    <div class="wrap">
+      <h2>Related Blenz skills</h2>
+      <div class="more-skills">
+        <a href="blenz-game-baseline.html">
+          <strong>blenz-game-baseline</strong>
+          <span>Core engineering priorities, must-fix ship-blocker rules, and three-screenshot verification.</span>
+        </a>
+        <a href="blenz-game-performance.html">
+          <strong>blenz-game-performance</strong>
+          <span>Frame-time P99 budgets, shader stutter checks, and A/B telemetry comparisons.</span>
+        </a>
+        <a href="blenz-game-release.html">
+          <strong>blenz-game-release</strong>
+          <span>Export preflight, secret and debug-file leak scans, SHA-256 checksums, and changelog drafts.</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="wrap">
+      <span class="brand" style="font-size:17px;margin-right:auto"><span class="lamp" aria-hidden="true"></span>Project Blenz</span>
+      <span>Local review for coding agents.</span>
+    </div>
+  </footer>
+
+  <script>
+    if (/^\/pages\//.test(location.pathname)) {
+      document.querySelectorAll('a[href^="../index.html"]').forEach(function (a) {
+        a.setAttribute('href', '/about' + (a.hash || ''));
+      });
+    }
+  </script>
+</body>
+</html>

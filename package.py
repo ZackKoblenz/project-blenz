@@ -84,6 +84,8 @@ def main():
     scripts = SRC / "project-blenz" / "scripts"
     shutil.copyfile(scripts / "landing.html", DIST / "site" / "index.html")
     shutil.copyfile(scripts / "favicon.svg", DIST / "site" / "favicon.svg")
+    if (scripts / "pages").is_dir():
+        shutil.copytree(scripts / "pages", DIST / "site" / "pages")
 
     # Check the result: every skill has its SKILL.md, nothing private or stray slipped in.
     with zipfile.ZipFile(DIST / "site" / (top + ".zip")) as z:

@@ -26,6 +26,7 @@ SKILLS = [
     "blenz-game-performance",
     "blenz-game-narrative",
     "blenz-game-release",
+    "blenz-game-devlog",
     "blenz-project-management",
 ]
 HERE = Path(__file__).resolve().parent

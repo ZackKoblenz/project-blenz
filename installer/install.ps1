@@ -17,6 +17,7 @@ $skills = @(
     [pscustomobject]@{ Name = "blenz-game-performance";   Hint = "frame times, draw calls, VRAM budgets and A/B"; On = $true; Locked = $false },
     [pscustomobject]@{ Name = "blenz-game-narrative";     Hint = "canon, character voice, continuity and dialogue"; On = $true; Locked = $false },
     [pscustomobject]@{ Name = "blenz-game-release";       Hint = "export preflight, leak scans and changelogs"; On = $true; Locked = $false },
+    [pscustomobject]@{ Name = "blenz-game-devlog";        Hint = "illustrated log of major changes, built into one page"; On = $true; Locked = $false },
     [pscustomobject]@{ Name = "blenz-project-management"; Hint = "agent coordination, worktrees and live status"; On = $true; Locked = $false }
 )
 $question = "Which skills should be installed?"

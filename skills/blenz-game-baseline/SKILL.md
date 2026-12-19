@@ -59,12 +59,28 @@ or write any scaffold code for a new game, lead the owner through these question
 5. **When should this release?** (a date, a jam deadline, or "no date yet")
 6. **What is the gameplay goal?** (what the player is trying to do, and what the core loop
    feels like moment to moment)
+7. **What games should it feel like?** (two or three reference games, and what to take from
+   each: "the dash from Hades, the dread of Iron Lung")
+8. **What should the player feel in the first 30 seconds?** (this decides what gets built first)
+9. **Who is making it, and with what?** (solo or a team; who does art, audio and writing; how much
+   generated, bought or free asset-pack content is acceptable)
+10. **How does it make money, if at all?** (premium, free, free with a demo, jam entry, portfolio
+    piece)
+11. **How long is a play session?** (5-minute runs or 2-hour sittings; this drives saves,
+    checkpoints and pacing)
+12. **What is off-limits?** (content to avoid, the target age rating, features the owner never
+    wants)
+13. **What is the smallest playable version?** (the one thing the first prototype must prove before
+    anything else is built)
+
+Questions 1-6 are required. Questions 7-13 sharpen the prototype; ask them too, but accept "not
+sure yet" and record it as open.
 
 How to run it:
 - **Lead, don't just ask.** For each question, give two or three concrete options with a
   recommendation and a one-line reason, based on what the owner has already said. Example: "Godot
   (recommended: fast 2D iteration and free web export) or Unity."
-- Ask a few questions at a time, not a wall of twelve. Skip any the owner has already answered.
+- Ask a few questions at a time, not all thirteen at once. Skip any the owner has already answered.
 - **Check that the answers fit together and say so plainly.** Examples: a two-week deadline with an
   open-world goal; a console target with a web-only engine; a young audience with a gore-heavy
   genre. Propose a fix, such as a smaller goal or a different platform.
@@ -84,11 +100,19 @@ Audience: 16+, fans of short arcade roguelites
 Genre: top-down twin-stick roguelite
 Release: game jam, due 3/14
 Gameplay goal: clear each arena in under two minutes by chaining dashes through enemies
+Feels like: Hades (dash and hit feel), Nuclear Throne (screen-filling chaos)
+First 30 seconds: dash through three enemies in one chain and hear the combo land
+Team: solo; free asset packs OK for props, no generated character art
+Business model: free jam entry, maybe premium later
+Session length: 10-minute runs
+Off-limits: no gore; aim for an E10+ rating
+Smallest playable: one arena, one enemy type, dash plus attack
 ```
 
 The genre answer usually selects a profile (see "Project profiles" above). The platform answer
 decides controller scope (section 8). The release date sets how much scope fits
-(section 1).
+(section 1). The smallest playable version is the first milestone: build that before anything
+else, and get the owner to play it.
 
 ## 1. Priorities
 

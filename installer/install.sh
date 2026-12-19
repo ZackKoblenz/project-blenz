@@ -18,7 +18,7 @@ case "$target" in
   b|B|both) roots=".claude .agents" ;;
   *) echo "Use sh install.sh [claude|shared|both]" >&2; exit 1 ;;
 esac
-game_skills="blenz-game-baseline blenz-game-ui blenz-game-audio blenz-game-assets blenz-game-playtesting blenz-game-performance blenz-game-narrative blenz-game-release blenz-project-management"
+game_skills="blenz-game-baseline blenz-game-ui blenz-game-audio blenz-game-assets blenz-game-playtesting blenz-game-performance blenz-game-narrative blenz-game-release blenz-game-devlog blenz-project-management"
 
 install_skill() {
   if [ -e "$dest/$1" ]; then
@@ -43,8 +43,9 @@ echo "  blenz-game-playtesting    automated playtest scenarios and bug reports"
 echo "  blenz-game-performance    frame times, draw calls, VRAM budgets and A/B"
 echo "  blenz-game-narrative      canon, character voice, continuity and dialogue"
 echo "  blenz-game-release        export preflight, leak scans and changelogs"
+echo "  blenz-game-devlog         illustrated log of major changes, built into one page"
 echo "  blenz-project-management  agent coordination, worktrees and live status"
-printf "Install them too? [A]ll nine, [n]one, or [p]ick one by one (A/n/p) "
+printf "Install them too? [A]ll ten, [n]one, or [p]ick one by one (A/n/p) "
 read -r choice || choice=a
 for g in $game_skills; do
   take=no

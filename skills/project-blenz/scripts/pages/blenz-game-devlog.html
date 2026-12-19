@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>blenz-game-devlog · Project Blenz Skill</title>
+<meta name="description" content="A devlog your agents keep for you: every major change to your game, with before/after screenshots and short clips, built into one page that tells how the game was made.">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="skill-page.css">
+</head>
+<body>
+
+<nav aria-label="Primary">
+  <div class="wrap">
+    <a class="brand" href="../index.html"><span class="lamp" aria-hidden="true"></span>Project Blenz</a>
+    <a class="back" href="../index.html#skills">← All skills</a>
+    <a href="#how">How it works</a>
+    <a href="#who">Who &amp; what</a>
+    <a href="#example">Example entry</a>
+    <a href="#more">More skills</a>
+  </div>
+</nav>
+
+<main>
+  <section class="wrap hero">
+    <div>
+      <div class="eyebrow">Blenz Skill · <code>blenz-game-devlog</code></div>
+      <h1>The story of your game, kept while you make it.</h1>
+      <p class="lead">Your agents log every major change as they land it: new models, art passes, story beats, gameplay systems, cut features and the pitches you decided. Each entry has before/after screenshots or a short clip, and the log builds into one page you can scroll from the first grey box to release.</p>
+      <div class="pill-row">
+        <span class="pill gold">Before/after shots</span>
+        <span class="pill mint">Short video clips</span>
+        <span class="pill">Pivots &amp; cut features</span>
+        <span class="pill">Reads in Project Blenz</span>
+      </div>
+      <div class="cta">
+        <a class="btn gold" href="../index.html#start">Install via Project Blenz</a>
+        <a class="btn line" href="#how">See how it works</a>
+      </div>
+    </div>
+    <figure class="visual-frame">
+      <img src="img/blenz-game-devlog.png" alt="A devlog page for a sample game, Lanternfall: a timeline of dated entries with tag filters, a kickoff entry with its first grey-box screenshot, and a gameplay entry with before and after screenshots side by side">
+      <figcaption>A built devlog for a sample game: dated entries, tag filters, and before/after screenshots side by side.</figcaption>
+    </figure>
+  </section>
+
+  <section id="how" class="band alt">
+    <div class="wrap">
+      <div class="eyebrow">Workflow</div>
+      <h2>How <code>blenz-game-devlog</code> works</h2>
+      <p class="lead">Three habits turn everyday agent work into a chronicle you never had to write.</p>
+      <div class="grid-3">
+        <article class="card">
+          <span class="step-num">01</span>
+          <h3>Shoot the "before"</h3>
+          <p>Before an agent changes a model, level, UI or effect, it captures how it looks now. Once the change lands the old look is gone, so this step comes first.</p>
+        </article>
+        <article class="card">
+          <span class="step-num">02</span>
+          <h3>Log the change and the reason</h3>
+          <p><code>devlog.py new</code> starts a dated entry with the commit and the media copied in. The agent writes what changed, why, and what it replaced, with a caption under every picture.</p>
+        </article>
+        <article class="card">
+          <span class="step-num">03</span>
+          <h3>Build the chronicle</h3>
+          <p><code>devlog.py build</code> renders <code>devlog/index.html</code>: oldest to newest, filterable by gameplay, art, story, milestones and pivots. It also shows up in the Project Blenz Docs tab, so you can read it on your phone.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="who" class="band">
+    <div class="wrap">
+      <div class="eyebrow">Scope &amp; guardrails</div>
+      <h2>Built for remembering the journey</h2>
+      <div class="grid-2">
+        <article class="card">
+          <h3>Who &amp; what it's for</h3>
+          <ul class="list">
+            <li><b>Solo developers and small teams</b> who want to see how far the game has come, and why it turned out the way it did.</li>
+            <li><b>Store posts and "making of" pages:</b> the entries, pictures and clips are ready to pick from when you write a Steam or itch.io update.</li>
+            <li><b>Game jams:</b> a record of a fast week that is otherwise gone by Monday.</li>
+            <li><b>Projects with many agents:</b> one place that shows what each change looked like, not just what the commits say.</li>
+            <li><b>Not for</b> commit messages, patch notes or release changelogs; <code>blenz-game-release</code> covers those.</li>
+          </ul>
+        </article>
+        <article class="card">
+          <h3>What gets logged, and how</h3>
+          <ul class="list">
+            <li><b>Major changes only:</b> gameplay, art, story, levels, UI, audio direction, milestones, and the pitches you decided, with the options you turned down.</li>
+            <li><b>Pivots and cut features</b> are logged on purpose. They are the best part of the story.</li>
+            <li><b>Real media:</b> in-game screenshots from the player's view, before/after pairs from the same angle, and 3 to 15 second clips for anything about motion or feel. Never a mockup passed off as the game.</li>
+            <li><b>Checked on every build:</b> warnings for missing captions, missing files, and entries with no picture.</li>
+            <li><b>Private by default:</b> nothing is posted anywhere without your go-ahead.</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="example" class="band alt">
+    <div class="wrap">
+      <div class="eyebrow">Example entry</div>
+      <h2>One file per change, plain Markdown</h2>
+      <p class="lead">An agent starts the entry, writes the body, and rebuilds the page.</p>
+<pre class="term"><span class="d">$</span> python scripts/devlog.py new "Lantern light becomes the whole game" \
+    --tags gameplay,art --media before.png after.png
+devlog/entries/2026-11-09-lantern-light-becomes-the-whole-game.md
+
+---
+<span class="k">title</span>: Lantern light becomes the whole game
+<span class="k">date</span>: 2026-11-09
+<span class="k">tags</span>: gameplay, art
+<span class="k">commit</span>: 3f2a9c1
+---
+Platforms now only exist where the lantern shines. The first playtest
+went from "walk right" to "plan every jump," so the light became the
+core mechanic instead of decoration.
+
+![Before: everything visible, nothing to plan](../media/.../before.png)
+![After: only what the lantern touches is solid](../media/.../after.png)
+
+<span class="d">$</span> python scripts/devlog.py build
+<span class="g">Built devlog/index.html: 4 entries, 5 images, 0 videos</span></pre>
+    </div>
+  </section>
+
+  <section id="more" class="band">
+    <div class="wrap">
+      <div class="eyebrow">Related skills</div>
+      <h2>Where the pictures come from</h2>
+      <div class="more-skills">
+        <a href="blenz-game-baseline.html">
+          <strong>blenz-game-baseline</strong>
+          <span>The kickoff that becomes your first entry, plus the house style every entry is written in.</span>
+        </a>
+        <a href="blenz-game-assets.html">
+          <strong>blenz-game-assets</strong>
+          <span>Model and texture previews that double as devlog shots when an asset is swapped.</span>
+        </a>
+        <a href="blenz-game-playtesting.html">
+          <strong>blenz-game-playtesting</strong>
+          <span>Playtest screenshots and findings that explain why a feature changed.</span>
+        </a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Project Blenz · Local review hub &amp; skill pack for AI coding agents</span>
+    <a href="../index.html#skills">All skills</a>
+    <a href="../index.html#start">Install</a>
+  </div>
+</footer>
+<script>
+if (/^\/pages\//.test(location.pathname)) {
+  document.querySelectorAll('a[href^="../index.html"]').forEach(a => {
+    a.setAttribute('href', a.getAttribute('href').replace('../index.html', '/about'));
+  });
+}
+</script>
+</body>
+</html>

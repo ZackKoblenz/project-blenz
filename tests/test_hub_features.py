@@ -77,7 +77,7 @@ class HubFeaturesTests(unittest.TestCase):
         for expected in (
             "project-blenz", "blenz-game-baseline", "blenz-game-ui", "blenz-game-audio",
             "blenz-game-assets", "blenz-game-playtesting", "blenz-game-performance",
-            "blenz-game-narrative", "blenz-game-release", "blenz-project-management",
+            "blenz-game-narrative", "blenz-game-release", "blenz-game-devlog", "blenz-project-management",
         ):
             self.assertIn(expected, names)
 

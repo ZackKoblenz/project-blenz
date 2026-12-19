@@ -1,6 +1,6 @@
 ---
 name: blenz-game-devlog
-description: Keeps a game's devlog - a dated, illustrated chronicle of major changes (new models, art, story beats, gameplay systems, levels, UI, audio direction, approved pitches, milestones, pivots and cut features) with before/after screenshots, images and short videos, rendered into one page that retells how the game was made. Load it AFTER landing any major visible or design change to a game, after the owner approves a Project Blenz pitch, at milestones (first playable, demo, release), and BEFORE making a visible change you will want a "before" shot of. Also load it when the owner asks for a devlog, a dev diary, progress post, "what changed this week" or the story of the project so far. Use with blenz-game-baseline. Not for commit messages, patch notes or release changelogs (blenz-game-release covers those).
+description: Keeps a game's devlog - a dated, illustrated chronicle of major changes (new models, art, story beats, gameplay systems, levels, UI, audio direction, approved pitches, milestones, pivots and cut features) with before/after screenshots, images and short videos, rendered into one page that retells how the game was made. Load it AFTER landing any major visible or design change to a game, after the owner approves a Project Blenz pitch, at milestones (first playable, demo, release), and BEFORE making a visible change you will want a "before" shot of. Also load it when the owner asks for a devlog, a dev diary, progress post, "what changed this week", the story of the project so far, or to backfill a devlog from git history. Use with blenz-game-baseline. Not for commit messages, patch notes or release changelogs (blenz-game-release covers those).
 ---
 
 # Game devlog
@@ -20,6 +20,7 @@ devlog/
   entries/2026-12-19-dash-combat.md    one file per entry, named date-slug
   media/2026-12-19-dash-combat/        that entry's screenshots, images and clips
   index.html                           the built chronicle (generated, never hand-edited)
+  .history                             the last commit `backfill` read
 ```
 
 Use `scripts/devlog.py` next to this file for all of it. Resolve the path relative to this skill's
@@ -33,8 +34,41 @@ python scripts/devlog.py build --project <game root>
 
 `new` creates the entry with today's date, the current commit and the media copied in, and prints
 the entry's path so you can write the body. `build` renders `devlog/index.html`. Run `build` after
-every new or edited entry. The page also shows up in the Docs tab of Project Blenz, so the owner
-can read it on their phone.
+every new or edited entry. The owner reads the page in the **Devlog** tab of Project Blenz, on the
+computer or their phone; the tab rebuilds the page itself when entries are newer than it.
+
+## Starting from an existing project: backfill from git history
+
+A project that started before the devlog still has its story in the remote's commit history.
+`backfill` drafts entries from it:
+
+```
+python scripts/devlog.py backfill --project <game root> --dry-run   # see what it would draft
+python scripts/devlog.py backfill --project <game root>
+```
+
+It fetches the remote (`origin`, or the only remote), reads its default branch, and drafts one
+entry per theme for each day with a big change: new art, audio, levels or story files, release
+tags, or commit messages like "add", "rework" or "cut". Quiet days of fixes are skipped. Each
+draft pulls in the real images those commits added or changed, as before/after pairs when a file
+was replaced. It remembers the last commit it read in `devlog/.history`, so the next run only
+drafts newer history. Use `--by week` for a long, busy history, and `--since YYYY-MM-DD` to start
+later. The owner can also start it from the **Draft from git history** button in the Devlog tab.
+
+Drafts are marked `draft: true` and only list commit messages. They are raw material, not the
+devlog. After a backfill:
+
+1. Read each draft with its commits (`git show <commit>`) and the project's docs, then rewrite the
+   body: what changed, why, and what it replaced. Commit messages rarely say why; the docs,
+   pitches and canon often do.
+2. Merge drafts that tell one story, and delete ones nobody would miss.
+3. For the milestones and biggest changes, a screenshot of the game at that point is worth the
+   effort: check the commit out in a separate worktree, run it, capture it, and remove the
+   worktree. Mark anything you could not capture "screenshot needed".
+4. Remove the `draft: true` line from each entry you finish, then run `build`.
+
+Never invent history. If the commits and docs do not say why something changed, say what changed
+and leave the reason out, or ask the owner.
 
 ## What deserves an entry
 

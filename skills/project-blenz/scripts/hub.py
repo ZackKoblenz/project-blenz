@@ -70,6 +70,7 @@ STATE = HOME / "hub"
 DEFAULT_URL = "http://127.0.0.1:7777"
 PAGE = Path(__file__).with_name("hub.html")
 ABOUT = Path(__file__).with_name("landing.html")
+DEVLOG_TOOL = Path(__file__).resolve().parents[2] / "blenz-game-devlog" / "scripts" / "devlog.py"
 AUTH = STATE / "auth.json"  # password hash, file-key secret, signed-in sessions
 SESSION_DAYS = 30
 NO_WINDOW = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
@@ -201,6 +202,7 @@ def disk_usage(root):
 class Hub:
     def __init__(self):
         self.lock = threading.Lock()
+        self.devlog_lock = threading.Lock()
         self.pool = ThreadPoolExecutor(8)
         self.repo_of = {}  # normalized cwd -> git common dir (or None)
         self.projects, self.scanned = {}, 0
@@ -384,6 +386,45 @@ class Hub:
                 hit["copies"] = copies
                 newest[f["path"]] = hit
         return sorted(newest.values(), key=lambda f: f["path"].lower())
+
+    # -- devlog (built by the optional blenz-game-devlog skill, when it is installed beside this one)
+
+    def devlog_status(self, pid, wtid):
+        log = Path(self.worktree(pid, wtid)["path"]) / "devlog"
+        entries = sorted((log / "entries").glob("*.md"))
+        page = log / "index.html"
+        built = page.stat().st_mtime if page.is_file() else 0
+        drafts = 0
+        for f in entries:
+            try:
+                head = f.read_text(encoding="utf-8", errors="replace")[:1500]
+            except OSError:
+                continue
+            drafts += bool(re.search(r"^draft:\s*(true|yes|1)\s*$", head, re.M | re.I))
+        return {"entries": len(entries), "drafts": drafts, "built": built, "tool": DEVLOG_TOOL.is_file(),
+                "stale": bool(entries) and any(f.stat().st_mtime > built for f in entries),
+                "history": (log / ".history").is_file()}
+
+    def run_devlog(self, pid, wtid, *args):
+        path = self.worktree(pid, wtid)["path"]
+        if not DEVLOG_TOOL.is_file():
+            raise LookupError("install the blenz-game-devlog skill to build a devlog")
+        if not self.devlog_lock.acquire(blocking=False):
+            raise ValueError("the devlog is already being updated; try again in a moment")
+        try:
+            r = subprocess.run([sys.executable, str(DEVLOG_TOOL), *args, "--project", path],
+                               capture_output=True, encoding="utf-8", errors="replace", timeout=900,
+                               creationflags=NO_WINDOW)
+        except subprocess.TimeoutExpired:
+            raise ValueError("the devlog script took longer than 15 minutes")
+        finally:
+            self.devlog_lock.release()
+        self.cache.pop(("files", norm(path)), None)
+        self.cache.pop(("docs", pid), None)
+        out = (r.stdout + r.stderr).strip()
+        if r.returncode and args[0] != "build":  # build exits 1 for missing media but still writes the page
+            raise ValueError(out.splitlines()[-1] if out else "the devlog script failed")
+        return {"output": out[-4000:], "status": self.devlog_status(pid, wtid)}
 
     def raw_path(self, pid, wtid, rel):
         root = Path(self.worktree(pid, wtid)["path"]).resolve()
@@ -841,6 +882,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(wts)
         elif (m := re.fullmatch(r"/api/projects/(\w+)/files", path)):
             self.send_json(hub.files(m.group(1), query.get("wt", [""])[0]))
+        elif (m := re.fullmatch(r"/api/projects/(\w+)/devlog", path)):
+            self.send_json(hub.devlog_status(m.group(1), query.get("wt", [""])[0]))
         elif (m := re.fullmatch(r"/api/projects/(\w+)/docs", path)):
             self.send_json(hub.cached(("docs", m.group(1)), 60, lambda: hub.all_docs(m.group(1))))
         elif path == "/api/pitches":
@@ -893,6 +936,8 @@ class Handler(BaseHTTPRequestHandler):
                 res = worktree_health.remove_worktree(self.hub, m.group(1), body.get("wt_id"), confirm=bool(body.get("confirm")))
                 self.hub.cache.pop(("wt-health", m.group(1)), None)
                 self.send_json(res)
+            elif (m := re.fullmatch(r"/api/projects/(\w+)/devlog/(build|backfill)", self.path)):
+                self.send_json(self.hub.run_devlog(m.group(1), str(body.get("wt", "")), m.group(2)))
             elif self.path == "/api/projects":
                 path = body.get("path", "")
                 common = self.hub.common_dir(path)

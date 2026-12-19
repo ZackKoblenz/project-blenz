@@ -1,6 +1,8 @@
 """Integration tests for new hub routes: activity, skills, annotations, worktree health, and JS modules."""
 import json
 import os
+import shutil
+import subprocess
 import sys
 import tempfile
 import threading
@@ -80,6 +82,36 @@ class HubFeaturesTests(unittest.TestCase):
             "blenz-game-narrative", "blenz-game-release", "blenz-game-devlog", "blenz-project-management",
         ):
             self.assertIn(expected, names)
+
+    @unittest.skipUnless(hub.DEVLOG_TOOL.is_file() and shutil.which("git"), "needs git and the devlog skill")
+    def test_devlog_tab_backfill_and_build(self):
+        repo = Path(self.tmp.name) / "game"
+        (repo / "art").mkdir(parents=True)
+        env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t",
+                   GIT_COMMITTER_EMAIL="t@t", GIT_AUTHOR_DATE="2026-11-02T12:00:00",
+                   GIT_COMMITTER_DATE="2026-11-02T12:00:00")
+        (repo / "art" / "hero.png").write_bytes(b"png")
+        subprocess.run(["git", "init", "-q", str(repo)], check=True)
+        subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True)
+        subprocess.run(["git", "-C", str(repo), "commit", "-q", "-m", "Add hero sprite"], check=True, env=env)
+        status, res = self.req("POST", "/api/projects", {"path": str(repo)})
+        pid = res["id"]
+        status, wts = self.req("GET", f"/api/projects/{pid}/worktrees")
+        wt = wts[0]["id"]
+        status, st = self.req("GET", f"/api/projects/{pid}/devlog?wt={wt}")
+        self.assertEqual((st["entries"], st["built"], st["tool"]), (0, 0, True))
+        status, res = self.req("POST", f"/api/projects/{pid}/devlog/backfill", {"wt": wt})
+        self.assertEqual((res["status"]["entries"], res["status"]["drafts"]), (1, 1))
+        self.assertTrue(res["status"]["history"] and res["status"]["built"] and not res["status"]["stale"])
+        status, ctype, page = self.req("GET", f"/raw/{pid}/{wt}/devlog/index.html", raw=True)
+        self.assertIn("Add hero sprite", page)
+        self.assertIn("media/2026-11-02-add-hero-sprite/art__hero.png", page)
+        entry = next((repo / "devlog" / "entries").glob("*.md"))
+        os.utime(entry, (res["status"]["built"] + 60,) * 2)
+        status, st = self.req("GET", f"/api/projects/{pid}/devlog?wt={wt}")
+        self.assertTrue(st["stale"])
+        status, res = self.req("POST", f"/api/projects/{pid}/devlog/build", {"wt": wt})
+        self.assertIn("Built", res["output"])
 
     def test_annotations_and_metrics_saved(self):
         status, res = self.req("POST", "/api/pitches", {

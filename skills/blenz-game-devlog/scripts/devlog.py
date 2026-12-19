@@ -4,10 +4,13 @@
 Usage:
   python devlog.py new "TITLE" [--tags gameplay,art] [--media FILE ...] [--date YYYY-MM-DD] [--project DIR]
   python devlog.py build [--project DIR]
+  python devlog.py backfill [--project DIR] [--no-fetch] [--by day|week] [--since YYYY-MM-DD] [--dry-run]
   python devlog.py --self-test
 
 Entries live in DIR/devlog/entries/<date>-<slug>.md, media in DIR/devlog/media/<date>-<slug>/,
-and `build` writes DIR/devlog/index.html. Standard library only.
+and `build` writes DIR/devlog/index.html. `backfill` drafts entries for the big days in the
+remote's commit history (fetched first), with the images those commits added or changed, and
+remembers where it stopped in DIR/devlog/.history. Standard library only.
 """
 
 import argparse
@@ -240,6 +243,7 @@ figure{{margin:0;background:var(--panel);border:1px solid var(--line);border-rad
 figure img,figure video{{display:block;width:100%;height:auto;background:#000}}
 figcaption{{font-size:14px;color:var(--dim);padding:7px 11px}}
 .empty{{color:var(--dim)}}
+.tag.draft{{border-color:var(--gold);color:var(--gold)}}
 @media (max-width:600px){{.gallery.n2,.gallery.n3{{grid-template-columns:1fr}}.entry{{padding-left:20px}}}}
 </style>
 </head>
@@ -267,6 +271,14 @@ order.onclick=()=>{{const on=order.getAttribute("aria-pressed")!=="true";order.s
 
 
 def build(root):
+    page, n, counts, problems = render(root)
+    log = root / "devlog"
+    log.mkdir(parents=True, exist_ok=True)
+    (log / "index.html").write_text(page, encoding="utf-8")
+    return n, counts, problems
+
+
+def render(root):
     log = root / "devlog"
     files = sorted((log / "entries").glob("*.md"))
     counts, problems, entries, used = {"images": 0, "videos": 0}, [], [], set()
@@ -279,10 +291,15 @@ def build(root):
             mine.append("no screenshot or clip (write 'screenshot needed' if none is possible)")
         if "What changed, why, and what it replaced." in body:
             mine.append("body is still the template line")
+        draft = meta.get("draft", "").lower() in ("true", "yes", "1")
+        if draft:
+            mine.append("draft from git history; rewrite it and remove the draft line")
         problems += ["%s: %s" % (f.name, p) for p in mine]
         used.update(meta["tags"])
         tags = "".join('<span class="tag">%s</span>' % html.escape(t) for t in meta["tags"])
         commit = ' <span>commit <code>%s</code></span>' % html.escape(meta["commit"]) if meta.get("commit") else ""
+        if draft:
+            tags = '<span class="tag draft">draft</span>' + tags
         entries.append('<article class="entry %s" id="%s">\n<div class="meta"><time datetime="%s">%s</time>%s%s</div>\n'
                        '<h2>%s</h2>\n%s\n</article>' % (
                            " ".join(re.sub(r"[^a-z0-9-]", "", t) for t in meta["tags"]), html.escape(f.stem),
@@ -297,12 +314,256 @@ def build(root):
     buttons = '<button data-tag="all" aria-pressed="true">All</button>' + "".join(
         '<button data-tag="%s" aria-pressed="false">%s</button>' % (html.escape(t), html.escape(t.capitalize()))
         for t in [t for t in TAGS if t in used] + sorted(used - set(TAGS)))
-    log.mkdir(parents=True, exist_ok=True)
-    (log / "index.html").write_text(PAGE.format(
-        name=name, summary=summary, buttons=buttons,
-        entries="\n".join(entries) or '<p class="empty">No entries yet. Add one with devlog.py new.</p>'),
-        encoding="utf-8")
-    return len(parsed), counts, problems
+    page = PAGE.format(name=name, summary=summary, buttons=buttons,
+                       entries="\n".join(entries) or '<p class="empty">No entries yet. Add one with devlog.py new.</p>')
+    return page, len(parsed), counts, problems
+
+
+# ---------------------------------------------------------------- backfill from git history
+
+MODEL = {".glb", ".gltf", ".fbx", ".obj", ".blend", ".vox", ".dae", ".3ds", ".usd", ".usdz"}
+SOUND = {".wav", ".ogg", ".mp3", ".flac", ".aif", ".aiff", ".opus"}
+SCENE = {".tscn", ".scn", ".unity", ".umap", ".prefab", ".tmx", ".ldtk", ".level"}
+CODE = {".gd", ".cs", ".cpp", ".cc", ".c", ".h", ".hpp", ".rs", ".js", ".ts", ".lua", ".py", ".go",
+        ".gdshader", ".shader", ".hlsl", ".glsl", ".java", ".kt", ".swift"}
+STORY_EXT = {".md", ".txt", ".json", ".dialogue", ".ink", ".yarn", ".csv", ".tres", ".yaml", ".yml"}
+STORY_PATH = re.compile(r"dialog|story|lore|canon|narrative|quest|script/|scripts?/dialog|barks", re.I)
+UI_PATH = re.compile(r"(^|/|_|-)(ui|hud|menus?|icons?|fonts?|widgets?)(/|_|-|\.|$)", re.I)
+LEVEL_PATH = re.compile(r"level|map|world|stage|arena|room|area|zone|dungeon", re.I)
+SKIP_PATH = re.compile(r"^(devlog/|\.github/|\.godot/|\.vscode/|\.idea/)|(^|/)\.godot/|\.(import|uid|meta|lock)$"
+                       r"|(^|/)(\.gitignore|\.gitattributes|package-lock\.json)$", re.I)
+BIG = re.compile(r"\b(add(s|ed)?|new|implement(s|ed)?|introduc\w*|replac\w*|rework\w*|redesign\w*|overhaul\w*"
+                 r"|first|prototype|milestone|release[sd]?|demo|playable|cut|scrap\w*|drop(s|ped)?|remov\w*)\b", re.I)
+SMALL = re.compile(r"\b(fix\w*|typo|refactor\w*|clean\w*|format\w*|lint|bump|wip|tweak\w*|merge)\b", re.I)
+PIVOT = re.compile(r"\b(cut|scrap\w*|revert\w*|abandon\w*|pivot\w*)\b", re.I)
+MEDIA_LIMIT = 4              # pictures pulled into one drafted entry
+MEDIA_MAX_BYTES = 8 << 20    # skip blobs bigger than this
+
+
+def category(path):
+    p, ext = path.lower(), os.path.splitext(path.lower())[1]
+    if SKIP_PATH.search(p):
+        return None
+    if ext in SOUND:
+        return "audio"
+    if ext in MODEL:
+        return "art"
+    if ext in IMAGE or ext in VIDEO:
+        return "ui" if UI_PATH.search(p) else "art"
+    if STORY_PATH.search(p) and ext in STORY_EXT:
+        return "story"
+    if ext in SCENE:
+        return "level" if LEVEL_PATH.search(p) else "gameplay"
+    if ext in CODE:
+        return "ui" if UI_PATH.search(p) else "gameplay"
+    return "other"
+
+
+def git(root, *args, binary=False, timeout=120):
+    env = dict(os.environ, GIT_TERMINAL_PROMPT="0", GIT_OPTIONAL_LOCKS="0")
+    try:
+        r = subprocess.run(["git", "-C", str(root), *args], capture_output=True, timeout=timeout, env=env)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if r.returncode:
+        return None
+    return r.stdout if binary else r.stdout.decode("utf-8", "replace")
+
+
+def history_ref(root, fetch, notes):
+    """The remote's default branch when there is one (fetched first), otherwise local HEAD."""
+    remotes = (git(root, "remote") or "").split()
+    remote = "origin" if "origin" in remotes else (remotes[0] if remotes else None)
+    if remote and fetch:
+        if git(root, "fetch", "--quiet", "--tags", remote, timeout=180) is None:
+            notes.append("could not fetch %s; using the history already on this computer" % remote)
+    if remote:
+        head = (git(root, "symbolic-ref", "--quiet", "--short", "refs/remotes/%s/HEAD" % remote) or "").strip()
+        for ref in [head] + ["%s/%s" % (remote, b) for b in ("main", "master", "trunk", "develop")]:
+            if ref and git(root, "rev-parse", "--verify", "--quiet", ref + "^{commit}"):
+                return ref
+        notes.append("%s has no default branch here; using local HEAD" % remote)
+    return "HEAD"
+
+
+def read_history(root, rng):
+    out = git(root, "log", "--reverse", "--no-merges", "-M", "--date=short",
+              "--format=%x1e%H%x1f%h%x1f%ad%x1f%s", "--name-status", rng)
+    commits = []
+    for rec in (out or "").split("\x1e"):
+        if not rec.strip():
+            continue
+        head, _, files = rec.partition("\n")
+        sha, short, date, subject = (head.split("\x1f") + ["", "", "", ""])[:4]
+        changes = []
+        for line in files.splitlines():
+            bits = line.split("\t")
+            if len(bits) >= 2 and bits[0]:
+                changes.append((bits[0][0], bits[-1]))  # renames keep the new path
+        commits.append({"sha": sha, "short": short, "date": date, "subject": subject.strip(), "files": changes})
+    return commits
+
+
+def commit_tags(root):
+    tags = {}
+    out = git(root, "for-each-ref", "refs/tags", "--format=%(objectname) %(*objectname) %(refname:short)") or ""
+    for line in out.splitlines():
+        parts = line.split()
+        if len(parts) == 3:
+            tags.setdefault(parts[1], []).append(parts[2])       # annotated: peeled commit
+        elif len(parts) == 2:
+            tags.setdefault(parts[0], []).append(parts[1])
+    return tags
+
+
+def group_key(date, by):
+    if by == "week":
+        d = dt.date.fromisoformat(date)
+        return (d - dt.timedelta(days=d.weekday())).isoformat()
+    return date
+
+
+def dominant(commit):
+    """The category most of a commit's files fall in, or None when it only touches other files."""
+    counts = {}
+    for _, path in commit["files"]:
+        cat = category(path)
+        if cat and cat != "other":
+            counts[cat] = counts.get(cat, 0) + 1
+    return max(TAGS, key=lambda t: counts.get(t, 0)) if counts else None
+
+
+def plan_groups(commits, tags, by):
+    """One candidate entry per theme per day (or week); quiet ones are skipped."""
+    groups = {}
+    for c in commits:
+        c["tags"] = tags.get(c["sha"], [])
+        theme = "milestone" if c["tags"] else dominant(c)
+        if theme:
+            groups.setdefault((group_key(c["date"], by), theme), []).append(c)
+    plans, quiet = [], 0
+    for (date, theme), cs in sorted(groups.items(), key=lambda kv: (kv[0][0], TAGS.index(kv[0][1]))):
+        cats, added = {}, []
+        for c in cs:
+            for status, path in c["files"]:
+                cat = category(path)
+                if cat and cat != "other":
+                    cats[cat] = cats.get(cat, 0) + 1
+                    if status == "A" and cat in ("art", "audio", "level", "story"):
+                        added.append(path)
+        touched = sum(1 for c in cs for _, p in c["files"] if category(p) not in (None, "other"))
+        tagged = [t for c in cs for t in c["tags"]]
+        big = [c for c in cs if BIG.search(c["subject"])]
+        all_small = all(SMALL.search(c["subject"]) for c in cs)
+        if not (tagged or added or big or (touched >= 8 and not all_small)):
+            quiet += 1
+            continue
+        best = next((c for c in cs if c["tags"]), None) or max(
+            cs, key=lambda c: (bool(BIG.search(c["subject"])), sum(category(p) not in (None, "other") for _, p in c["files"])))
+        others = sorted((t for t in cats if t != theme), key=lambda t: (-cats[t], TAGS.index(t)))
+        labels = [theme] + ([] if theme == "milestone" else others[:2])
+        if any(PIVOT.search(c["subject"]) for c in big):
+            labels.append("pivot")
+        title = re.sub(r"^\w+(\([^)]*\))?!?:\s*", "", best["subject"]) or "Changes"
+        title = title[:1].upper() + title[1:]
+        if tagged:
+            title = "%s: %s" % (", ".join(tagged), title)
+        plans.append({"date": date, "commits": cs, "tags": labels, "title": title, "added": added})
+    return plans, quiet
+
+
+def pick_media(group):
+    """Image and video files the group added or changed: (path, before-rev or None, after-rev)."""
+    first_touch, last_touch, status = {}, {}, {}
+    for c in group["commits"]:
+        for st, path in c["files"]:
+            ext = os.path.splitext(path.lower())[1]
+            if (ext in IMAGE or ext in VIDEO) and category(path) and st in "AMR":
+                first_touch.setdefault(path, c["sha"])
+                last_touch[path] = c["sha"]
+                status.setdefault(path, st)
+            elif st == "D":
+                last_touch.pop(path, None)
+    picks = sorted(last_touch, key=lambda p: (status[p] != "A", p))[:MEDIA_LIMIT]
+    return [(p, None if status[p] == "A" else first_touch[p] + "^", last_touch[p]) for p in picks]
+
+
+def extract(root, rev, path, dest):
+    size = (git(root, "cat-file", "-s", "%s:%s" % (rev, path)) or "").strip()
+    if not size.isdigit() or int(size) > MEDIA_MAX_BYTES:
+        return False
+    data = git(root, "show", "%s:%s" % (rev, path), binary=True)
+    if data is None:
+        return False
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_bytes(data)
+    return True
+
+
+def backfill(root, fetch=True, by="day", since=None, dry_run=False):
+    notes = []
+    if git(root, "rev-parse", "--git-dir") is None:
+        raise SystemExit("not a git repository: %s" % root)
+    ref = history_ref(root, fetch, notes)
+    tip = (git(root, "rev-parse", ref + "^{commit}") or "").strip()
+    if not tip:
+        raise SystemExit("this repository has no commits yet")
+    log = root / "devlog"
+    mark = log / ".history"
+    last = mark.read_text(encoding="utf-8").strip() if mark.is_file() else ""
+    rng = ref
+    if last and git(root, "merge-base", "--is-ancestor", last, tip) is not None:
+        rng = "%s..%s" % (last, tip)
+    elif last:
+        notes.append("the last drafted commit is no longer in %s; reading all of it again" % ref)
+    commits = [c for c in read_history(root, rng) if not since or c["date"] >= since]
+    plans, quiet = plan_groups(commits, commit_tags(root), by)
+    made, pictures = [], 0
+    for g in plans:
+        if dry_run:
+            n_pics = sum(2 if before else 1 for _, before, _ in pick_media(g))
+            pictures += n_pics
+            made.append("%s  %-24s %2d pics  %s" % (g["date"], ",".join(g["tags"]), n_pics, g["title"]))
+            continue
+        stem = "%s-%s" % (g["date"], slugify(g["title"]))
+        entry = log / "entries" / (stem + ".md")
+        n = 2
+        while entry.exists():
+            entry = log / "entries" / ("%s-%d.md" % (stem, n))
+            n += 1
+        stem = entry.stem
+        media_lines = []
+        for path, before, after in pick_media(g):
+            name = path.replace("/", "__")
+            if before and extract(root, before, path, log / "media" / stem / ("before-" + name)):
+                media_lines.append("![Before: %s](../media/%s/before-%s)" % (path, stem, name))
+                pictures += 1
+            if extract(root, after, path, log / "media" / stem / name):
+                media_lines.append("![%s: %s](../media/%s/%s)" % ("After" if before else "Added", path, stem, name))
+                pictures += 1
+        cs = g["commits"]
+        lines = ["---", "title: " + g["title"], "date: " + g["date"], "tags: " + ", ".join(g["tags"]),
+                 "commit: " + cs[-1]["short"], "commits: %s..%s" % (cs[0]["short"], cs[-1]["short"]),
+                 "source: git history", "draft: true", "---",
+                 "Drafted from git history. Say what changed and why, then delete the `draft` line above.", ""]
+        lines += ["- %s (`%s`)" % (c["subject"], c["short"]) for c in cs[:12]]
+        if len(cs) > 12:
+            lines.append("- and %d more commits" % (len(cs) - 12))
+        new_assets = [p for p in g["added"] if os.path.splitext(p.lower())[1] in MODEL | SOUND | SCENE | STORY_EXT]
+        if new_assets:
+            lines += ["", "New files: " + ", ".join("`%s`" % p for p in new_assets[:8])]
+        if media_lines:
+            lines += [""] + media_lines
+        else:
+            lines += ["", "Screenshot needed: these commits changed no images."]
+        entry.parent.mkdir(parents=True, exist_ok=True)
+        entry.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        made.append(str(entry))
+    if not dry_run:
+        log.mkdir(parents=True, exist_ok=True)
+        mark.write_text(tip + "\n", encoding="utf-8")
+    return {"ref": ref, "commits": len(commits), "entries": made, "quiet": quiet, "pictures": pictures,
+            "notes": notes}
 
 
 # ---------------------------------------------------------------- self-test
@@ -343,8 +604,56 @@ def self_test():
         assert "Dec 19, 2026" in page and "Dec 1, 2026" in page
         assert problems == ["2026-12-19-dash-combat-2.md: missing media file: ../media/nope.png"], problems
         assert 'data-tag="milestone"' in page and 'data-tag="pivot"' in page
+    if shutil.which("git"):
+        backfill_test()
+    else:
+        print("git not found; skipped the backfill test")
     print("self-test passed")
     return 0
+
+
+def backfill_test():
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp) / "game"
+        root.mkdir()
+        env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t",
+                   GIT_COMMITTER_EMAIL="t@t")
+
+        def commit(date, msg, files, tag=None):
+            for name, data in files.items():
+                f = root / name
+                f.parent.mkdir(parents=True, exist_ok=True)
+                f.write_bytes(data)
+            e = dict(env, GIT_AUTHOR_DATE=date + "T12:00:00", GIT_COMMITTER_DATE=date + "T12:00:00")
+            for cmd in (["add", "-A"], ["commit", "-q", "-m", msg]) + ((["tag", tag],) if tag else ()):
+                subprocess.run(["git", "-C", str(root), *cmd], check=True, env=e, capture_output=True)
+
+        subprocess.run(["git", "init", "-q", str(root)], check=True)
+        commit("2026-10-01", "Add player movement", {"src/player.gd": b"extends Node", "art/hero.png": b"v1"})
+        commit("2026-10-02", "Fix typo in comment", {"src/player.gd": b"extends Node # x"})
+        commit("2026-10-03", "Rework hero sprite", {"art/hero.png": b"v2", "art/big.png": b"x" * (MEDIA_MAX_BYTES + 1)})
+        commit("2026-10-04", "Prepare demo", {"README.txt": b"demo"}, tag="v0.1")
+        res = backfill(root, fetch=False)
+        assert res["ref"] == "HEAD" and res["commits"] == 4 and res["quiet"] == 1, res
+        names = [Path(e).name for e in res["entries"]]
+        assert names == ["2026-10-01-add-player-movement.md", "2026-10-03-rework-hero-sprite.md",
+                         "2026-10-04-v0-1-prepare-demo.md"], names
+        media = root / "devlog/media/2026-10-03-rework-hero-sprite"
+        assert (media / "before-art__hero.png").read_bytes() == b"v1"
+        assert (media / "art__hero.png").read_bytes() == b"v2"
+        assert not (media / "art__big.png").exists(), "oversized blobs are skipped"
+        meta, body = parse_entry(Path(res["entries"][0]))
+        assert meta["draft"] == "true" and meta["tags"] == ["gameplay", "art"], meta
+        assert "![Added: art/hero.png](../media/2026-10-01-add-player-movement/art__hero.png)" in body
+        meta, _ = parse_entry(Path(res["entries"][2]))
+        assert "milestone" in meta["tags"] and meta["title"].startswith("v0.1: "), meta
+        n, counts, problems = build(root)
+        assert n == 3 and counts["images"] == 3 and sum("draft from git history" in p for p in problems) == 3
+        assert backfill(root, fetch=False)["entries"] == [], "a second run only reads new commits"
+        commit("2026-10-05", "Add new boss arena level", {"levels/boss_arena.tscn": b"[scene]"})
+        again = backfill(root, fetch=False)
+        assert again["commits"] == 1 and len(again["entries"]) == 1, again
+        assert parse_entry(Path(again["entries"][0]))[0]["tags"] == ["level"]
 
 
 # ---------------------------------------------------------------- CLI
@@ -362,8 +671,27 @@ def main():
     n.add_argument("--project", default=".")
     b = sub.add_parser("build", help="render devlog/index.html")
     b.add_argument("--project", default=".")
+    h = sub.add_parser("backfill", help="draft entries from the git history")
+    h.add_argument("--project", default=".")
+    h.add_argument("--no-fetch", action="store_true", help="do not fetch from the remote first")
+    h.add_argument("--by", choices=["day", "week"], default="day", help="one entry per busy day or week")
+    h.add_argument("--since", help="skip commits before this date (YYYY-MM-DD)")
+    h.add_argument("--dry-run", action="store_true", help="list the entries without writing them")
     args = ap.parse_args()
     root = Path(args.project).resolve()
+    if args.cmd == "backfill":
+        res = backfill(root, fetch=not args.no_fetch, by=args.by, since=args.since, dry_run=args.dry_run)
+        for note in res["notes"]:
+            print("note: " + note)
+        print("%s %d entries from %d commits in %s (%d quiet %s%s skipped, %d pictures)" % (
+            "Would draft" if args.dry_run else "Drafted", len(res["entries"]), res["commits"], res["ref"],
+            res["quiet"], args.by, "" if res["quiet"] == 1 else "s", res["pictures"]))
+        for e in res["entries"]:
+            print("  " + e)
+        if not args.dry_run and res["entries"]:
+            n, counts, _ = build(root)
+            print("Built %s: %d entries" % (root / "devlog" / "index.html", n))
+        return 0
     if args.cmd == "new":
         tags = [t.strip().lower() for t in args.tags.split(",") if t.strip()]
         print(new_entry(root, args.title, tags, args.media, args.date))

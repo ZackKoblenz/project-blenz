@@ -211,6 +211,14 @@ textarea { width:100%; min-height:46px; background:var(--ink); border:1px solid 
 .vbar a { color:var(--marigold); white-space:nowrap; }
 .viewer iframe { flex:1; border:0; width:100%; background:#fbfaf6; }
 .viewer .blank { margin:auto; color:var(--mist); }
+.devlog-empty { margin:auto; max-width:560px; padding:40px 24px; color:var(--mist); }
+.devlog-empty h2 { color:var(--paper); font:700 24px var(--display); margin:0 0 10px; }
+.devlog-empty p { margin:0 0 14px; line-height:1.55; }
+.devlog-empty .send { max-width:none; }
+.vbar button.link { background:none; border:0; padding:0; font:inherit; color:var(--marigold); cursor:pointer; white-space:nowrap; }
+.vbar button.link:disabled { color:var(--mist); cursor:wait; }
+.vbar .draftn { color:var(--marigold); }
+.devlog-note { margin:0; padding:10px 18px; border-bottom:1px solid var(--rule); color:var(--mist); font-size:13px; white-space:pre-wrap; max-height:30vh; overflow:auto; }
 
 /* ---- phone and narrow tablet: top bar, projects in a drawer, one column, thumb-sized targets */
 .appbar, .scrim, .vback { display:none; }
@@ -299,6 +307,7 @@ textarea { width:100%; min-height:46px; background:var(--ink); border:1px solid 
   .viewer { display:none; }
   .body.viewing .docs-list { display:none; }
   .body.viewing .viewer { display:flex; }
+  .body.devlog .viewer { display:flex; }
   /* Reading a file: the project header steps aside so the file gets the screen. */
   #app:has(.body.viewing) .top > div:first-child, #app:has(.body.viewing) .wt-row { display:none; }
   #app:has(.body.viewing) .tabs { margin-top:0; }
@@ -480,7 +489,7 @@ async function route() {
     if (!S.projects.length) await refreshProjects();
     const project = S.projects.find(p => p.id === parts[1]);
     if (!project) { app.append(el("p", "empty", "Unknown project.")); S.view = null; return markNav(); }
-    S.view = { name: ["docs", "assets", "worktrees"].includes(parts[2]) ? parts[2] : "pitches", pid: project.id, project };
+    S.view = { name: ["docs", "assets", "devlog", "worktrees"].includes(parts[2]) ? parts[2] : "pitches", pid: project.id, project };
     projectView(app, project, S.view.name, parts.slice(3).join("/"));
   } else {
     S.view = { name: "inbox" };
@@ -506,7 +515,7 @@ function projectView(app, project, tab, rest) {
   sel.setAttribute("aria-label", "Worktree");
   wtRow.append(sel, info);
   const tabs = el("div", "tabs");
-  for (const [id, label] of [["pitches","Pitches"],["assets","Assets"],["docs","Docs"],["worktrees","Worktrees"]]) {
+  for (const [id, label] of [["pitches","Pitches"],["assets","Assets"],["docs","Docs"],["devlog","Devlog"],["worktrees","Worktrees"]]) {
     const a = el("a", tab === id ? "on" : "", label); a.href = `#/p/${pid}/${id}`; tabs.append(a);
   }
   top.append(row);
@@ -557,6 +566,7 @@ function projectView(app, project, tab, rest) {
 
   if (overview) return;
   if (tab === "docs") docsView(body, ctx, rest);
+  else if (tab === "devlog") devlogView(body, ctx);
   else if (tab === "assets") assetsView(body, ctx);
   else {
     const board = el("section", "board scroll");
@@ -1057,6 +1067,83 @@ pre code{padding:0}table{border-collapse:collapse}td,th{border:1px solid #ddd;pa
   }
   // The newest-copy list covers every worktree, so switching worktrees only matters when ticked.
   ctx.onWt.push(() => { if (only.checked || !loadedOnce) load(); });
+}
+
+// ------------------------------------------------------------ devlog
+
+function devlogView(body, ctx) {
+  // The devlog lives in the selected worktree's devlog/ folder; the optional devlog skill builds it.
+  const viewer = el("div", "viewer"); body.append(viewer);
+  body.classList.add("devlog");
+  viewer.append(el("p", "blank", "Loading the devlog…"));
+  let busy = false;
+  const post = (what) => api(`/api/projects/${ctx.pid}/devlog/${what}`, { method: "POST",
+    headers: { "Content-Type": "application/json", "X-Blenz": "1" }, body: JSON.stringify({ wt: ctx.wt }) });
+
+  async function load() {
+    if (!ctx.wt) return;
+    const wt = ctx.wt;
+    viewer.innerHTML = ""; viewer.append(el("p", "blank", "Loading the devlog…"));
+    let st, note = "";
+    try {
+      st = await api(`/api/projects/${ctx.pid}/devlog?wt=${wt}`);
+      // Entries changed since the page was built: rebuild it so the tab is never out of date.
+      if (st.stale && st.tool) { const res = await post("build"); st = res.status; note = warnings(res.output); }
+    } catch (e) { viewer.innerHTML = ""; viewer.append(el("p", "blank", "Could not load the devlog: " + e.message)); return; }
+    if (wt === ctx.wt) draw(st, note);
+  }
+  const warnings = (out) => { const n = out.split("\n").filter(l => /warning:/.test(l)).length;
+    return n ? `${n} warning${n > 1 ? "s" : ""} when the page was built, such as drafts or missing captions. Ask an agent to fix them.` : ""; };
+
+  async function backfill(btn) {
+    const ok = confirm("Draft devlog entries from this project's git history?\n\n" +
+      "Project Blenz fetches the remote, finds the big days, and pulls in the images those commits changed. " +
+      "Drafts are written to devlog/ in this worktree and nothing is committed. Ask an agent to rewrite the drafts afterwards.");
+    if (!ok || busy) return;
+    busy = true; btn.disabled = true; btn.textContent = "Reading history…";
+    try {
+      const res = await post("backfill");
+      draw(res.status, res.output.split("\n").filter(l => !/^\s{2}\S/.test(l)).join("\n"));
+    } catch (e) { draw(null, "Could not draft from history: " + e.message); load(); }
+    busy = false;
+  }
+
+  function draw(st, note) {
+    viewer.innerHTML = "";
+    if (note) viewer.append(el("p", "devlog-note", note));
+    if (!st) return;
+    if (!st.entries) {
+      const box = el("div", "devlog-empty");
+      box.append(el("h2", null, "No devlog yet"));
+      if (!st.tool) {
+        box.append(el("p", null, "Install the optional blenz-game-devlog skill. Agents will then log big changes here with screenshots and clips."));
+      } else {
+        box.append(el("p", null, "Agents add an entry, with screenshots or clips, whenever they make a big change to this game."),
+          el("p", null, "To start with the story so far, draft entries from the project's git history. The images those commits added or changed come with them."));
+        const b = el("button", "send", "Draft from git history"); b.onclick = () => backfill(b);
+        box.append(b);
+      }
+      viewer.append(box); return;
+    }
+    const bar = el("div", "vbar");
+    bar.append(el("span", "vpath", `${st.entries} entr${st.entries === 1 ? "y" : "ies"}`));
+    if (st.drafts) {
+      const d = el("span", "draftn", `${st.drafts} draft${st.drafts > 1 ? "s" : ""} from history`);
+      d.title = "Drafts were written from commit messages. Ask an agent to rewrite them with the reasons behind each change.";
+      bar.append(d);
+    }
+    bar.append(el("span", "grow"));
+    if (st.tool) {
+      const b = el("button", "link", st.history ? "Draft newer history" : "Draft from git history");
+      b.onclick = () => backfill(b); bar.append(b);
+    }
+    const src = (S.fileKey ? "/k/" + S.fileKey : "") + rawUrl(ctx.pid, ctx.wt, "devlog/index.html") + "?v=" + Math.round(st.built);
+    const tab = el("a", null, "Open in new tab"); tab.href = src; tab.target = "_blank"; bar.append(tab);
+    const frame = el("iframe"); frame.setAttribute("sandbox", "allow-scripts allow-popups");
+    frame.title = "Devlog"; frame.src = src;
+    viewer.append(bar, frame);
+  }
+  ctx.onWt.push(load);
 }
 
 // ------------------------------------------------------------ phone drawer

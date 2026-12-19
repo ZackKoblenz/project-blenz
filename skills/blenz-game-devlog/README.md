@@ -35,10 +35,12 @@ Standard library only (Python 3.8+; git is used for the commit hash if present):
 ```bash
 python scripts/devlog.py new "Dash combat" --tags gameplay --media before.png after.png clip.mp4
 python scripts/devlog.py build
+python scripts/devlog.py backfill --dry-run   # draft entries from the remote's git history
 python scripts/devlog.py --self-test
 ```
 
 ## Files
 
 - `SKILL.md`: what deserves an entry, how to capture media, and how to write entries.
-- `scripts/devlog.py`: creates entries, copies media in, and builds `devlog/index.html`.
+- `scripts/devlog.py`: creates entries, copies media in, drafts entries from git history, and builds
+  `devlog/index.html`. Project Blenz shows the page in each project's Devlog tab.
